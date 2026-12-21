@@ -34,7 +34,15 @@ fn facts(row:&Value)->Option<Value>{
     let tags=["activity","gems","revival","new","rising","hall"].into_iter().filter(|s|row["marks"].as_u64().unwrap_or(0)&signal(s).unwrap_or(0)!=0).collect::<Vec<_>>();
     let license=r["license"].as_str().filter(|s|!matches!(*s,"NOASSERTION"|"NONE"|"OTHER"));
     let context=|v:&Value,n:usize|v.as_str().unwrap_or("").chars().take(n).collect::<String>();
+    let measured=|kind:&str|->Option<Value>{
+        let x=&row["trend"][kind];
+        let from=x["from"].as_str()?;
+        let to=x["to"].as_str()?;
+        Some(json!({"stars":x["stars"].as_i64()?,"elapsed_minutes":x["elapsed_minutes"].as_i64()?,"from":from,"to":to}))
+    };
     Some(json!({"repository":name,"url":href,"description_untrusted":context(&r["description"],330),
+        "profile_url":row["profile"].as_str().filter(|p|p.eq_ignore_ascii_case(&format!("/repopulso/repo/github/{name}/"))).map(|p|format!("https://alicelabs-llc.github.io{p}")),
+        "observed_24h":measured("day"),"observed_7d":measured("week"),
         "license_reported":license,"lifetime_stars":r["stars"].as_u64(),"last_push":row["pushed"].as_str(),"signals":tags,
         "observed_star_change":row["checked"]["delta_stars"].as_i64(),"observation_minutes":row["checked"]["elapsed_minutes"].as_i64(),
         "evidence":context(&row["checked"]["evidence"],180),"first_step":context(&row["checked"]["reason"],300)}))
@@ -147,6 +155,7 @@ mod tests {
         let x=call("search_repositories",&json!({"signal":"gems","query":"rust","limit":4}),&f).unwrap();
         assert_eq!(x["structuredContent"]["repositories"].as_array().unwrap().len(),1);
         assert_eq!(x["structuredContent"]["repositories"][0]["observed_star_change"],Value::Null);
+        assert_eq!(x["structuredContent"]["repositories"][0]["observed_24h"],Value::Null);
         assert!(call("repository_evidence",&json!({"repository":"https://github.com/alice/readme"}),&f).is_err());
         assert!(call("compare_repositories",&json!({"a":"x/y","b":"X/Y"}),&f).is_err());
         assert_eq!(call("search_repositories",&json!({}),&Value::Null).unwrap()["isError"],true);
