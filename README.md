@@ -23,6 +23,6 @@ Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilaci
 
 Connect a Streamable HTTP MCP client to https://repopulso.tiledbuffalo13.chatgpt.site/api/mcp.
 See /agents and /.well-known/mcp.json for the read-only tool manifest. Agents can read
-daily editions, compare repositories, and search the live MarketNow catalog. MarketNow
-search does not install, buy, or certify tools. The first-party /projects page is separated
-from editorial rankings. Stars are optional manual actions on GitHub.
+daily editions, compare public repositories and find first-party AliceLabs projects.
+The first-party /projects page is separate from editorial rankings. Stars are optional
+manual actions on GitHub. The radar does not install or run any repositories.
