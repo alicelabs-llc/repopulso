@@ -53,7 +53,7 @@ fn rel(s:&str)->String{
  .replace("Compare with another repository ↗","View example and comparison guide ↗")
 }
 fn save(root:&Path,p:&str,body:&str)->std::io::Result<()>{
- let f=root.join(p);if let Some(parent)=f.parent(){fs::create_dir_all(parent)?;}fs::write(f,body)
+ let f=root.join(p);if let Some(parent)=f.parent(){fs::create_dir_all(parent)?;}if p.ends_with("index.html") { fs::write(f,desk::workspace(p.trim_end_matches("index.html"),body)) } else { fs::write(f,body) }
 }
 fn static_shell(title:&str, intro:&str,body:&str)->String{
  rel(&format!("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{} · RepoPulso</title><link rel=\"stylesheet\" href=\"/style.css\"></head><body>{}<main id=\"content\"><section class=\"ranking-hero\"><p class=\"eyebrow\">REPOPULSO / GITHUB PAGES</p><h1>{}</h1><p>{}</p></section>{}</main>{}</body></html>",esc(title),view::nav(""),esc(title),esc(intro),body,view::footer()))
