@@ -64,6 +64,17 @@ if (input) {
       for(const a of document.querySelectorAll('[data-workspace="compare"]'))a.setAttribute('aria-current','page');
       const a=document.createElement('a');a.href='compare/';a.textContent='Read the comparison guide ↗';
       shared.append(a);
+      for(const key of ['a','b']){
+        const url=trustedRepo(params.get(key)||'');
+        if(!url)continue;
+        const item=items.find(x=>x.node.dataset.url.toLowerCase()===url.toLowerCase());
+        if(item) selectedRows.set(item.node.dataset.url,item);
+        else {
+          const p=document.createElement('p');p.className='flag';
+          const out=document.createElement('a');out.href=url;out.textContent='Open original repository ↗';
+          p.append('A shared repository is outside the latest snapshot. ',out);shared.append(p);
+        }
+      }
     }
     const missing=document.createElement('div');
     missing.className='rp-saved-archive';
@@ -89,9 +100,19 @@ if (input) {
       const ul=document.createElement('ul');
       for(const item of selectedRows.values()){
         const n=item.node;const li=document.createElement('li');const a=document.createElement('a');a.href=n.dataset.url;a.textContent=n.dataset.name;
-        li.append(a,' · '+Number(n.dataset.star).toLocaleString('en-US')+' lifetime stars · '+n.dataset.lic);ul.append(li);
+        const format=(value)=>String(value)==='-2147483648'?'—':Number(value).toLocaleString('en-US',{signDisplay:'exceptZero'});
+        li.append(a,' · '+Number(n.dataset.star).toLocaleString('en-US')+' lifetime stars · '+n.dataset.lic+
+          ' · ~24h '+format(n.dataset.day)+' · ~7d '+format(n.dataset.week));ul.append(li);
       }
-      comparePanel.append(ul);const info=document.createElement('p');
+      comparePanel.append(ul);
+      if(selectedRows.size===2){
+        const u=new URL(location.pathname,location.origin);const names=[...selectedRows.keys()];
+        u.searchParams.set('view','compare');u.searchParams.set('a',names[0]);u.searchParams.set('b',names[1]);
+        const share=document.createElement('a');share.href=u.href;share.textContent='Share this comparison';
+        share.addEventListener('click',e=>{if(!navigator.clipboard||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();copy(share.href,'Comparison link');});
+        comparePanel.append(share);
+      }
+      const info=document.createElement('p');
       info.textContent='These are public snapshot signals, not a code, safety or license-compatibility review.';comparePanel.append(info);
     };
 
@@ -170,6 +191,7 @@ if (input) {
     form.addEventListener('submit', event => {event.preventDefault();run();});
     form.addEventListener('reset', () => {savedOnly.checked=savedView;requestAnimationFrame(firstPage);});
     run();
+    drawCompare();
   } catch {
     filterHint.textContent = 'Search is unavailable in this browser. All snapshot cards and individual feeds remain readable.';
   }

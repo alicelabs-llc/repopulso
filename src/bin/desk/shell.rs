@@ -3,11 +3,11 @@ use repopulso::esc;
 use super::super::PREFIX;
 
 const GROUPS: &[(&str, &[(&str, &str, &str)])] = &[
- ("Discover", &[("", "Overview", "grid"), ("pulse/", "Hourly Pulse", "pulse"), ("daily/", "New Today", "sun"), ("rising/", "Rising Stars", "trend"), ("gems/", "Hidden Gems", "diamond"), ("revival/", "Revival Watch", "clock")]),
- ("Rankings", &[("weekly/", "Best of the Week", "bars"), ("hall-of-fame/", "Hall of Fame", "star")]),
+ ("Discover", &[("", "Overview", "grid"), ("pulse/", "Hourly Pulse", "pulse"), ("topics/", "Browse Topics", "folder"), ("daily/", "New Today", "sun"), ("rising/", "Rising Stars", "trend"), ("gems/", "Hidden Gems", "diamond"), ("revival/", "Revival Watch", "clock")]),
+ ("Rankings", &[("momentum/", "Momentum 24h / 7d", "trend"), ("weekly/", "Best of the Week", "bars"), ("hall-of-fame/", "Hall of Fame", "star")]),
  ("Workspace", &[("?view=saved", "Saved Repositories", "bookmark"), ("?view=compare", "Compare Repositories", "compare")]),
  ("Promotions", &[("sponsored/", "Sponsored Spotlight", "star"), ("promote/", "Promote Your Repo", "trend")]),
- ("Resources", &[("agents/", "Connect an Agent", "code"), ("projects/", "AliceLabs Projects", "folder")]),
+ ("Resources", &[("agents/", "Connect an Agent", "code"), ("projects/", "AliceLabs Projects", "folder"), ("submit/", "Submit a Repo", "arrow")]),
 ];
 
 fn icon(name: &str) -> String {
@@ -41,7 +41,7 @@ pub(crate) fn workspace(path: &str, html: &str) -> String {
  let Some(i) = html.find("<body>") else {return html.into()};
  let Some(j) = html[i..].find("<main") else {return html.into()};
  let at = i + j;
- let label = GROUPS.iter().flat_map(|(_,g)|g.iter()).find(|(route,_,_)|*route==path).map(|(_,name,_)|*name).unwrap_or(match path {"compare/"=>"Comparison Guide","privacy/"=>"Privacy Policy","terms/"=>"Terms of Use",_=>"Workspace"});
+ let label = GROUPS.iter().flat_map(|(_,g)|g.iter()).find(|(route,_,_)|*route==path).map(|(_,name,_)|*name).unwrap_or(match path {"compare/"=>"Comparison Guide","submit/"=>"Submit a Repository",_ if path.starts_with("repo/")=>"Repository Profile",_ if path.starts_with("topics/")=>"Topic Index","privacy/"=>"Privacy Policy","terms/"=>"Terms of Use",_=>"Workspace"});
  let navigation=menu(path);
  let brand=format!(r#"<a class="rp-brand" href="{PREFIX}/" aria-label="RepoPulso home"><span class="rp-logo">{}</span><span>RepoPulso<small>OPEN SOURCE RADAR</small></span></a>"#,icon("pulse"));
  let mut out=html[..i].to_owned();

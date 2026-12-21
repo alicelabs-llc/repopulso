@@ -112,3 +112,8 @@
 .rp-app .rp-lead h2 a{text-decoration:none}
 .rp-app .rp-lead h2 a:hover{text-decoration:underline}
 @media(max-width:550px){.rp-app .rp-lead{flex-direction:column;align-items:start}}
+.rp-app .rp-history-chart{display:block;width:min(100%,720px);height:auto;max-height:190px;color:#236451;background:#f3f6ee;border:1px solid #d0dacb;border-radius:7px}
+.rp-app .rp-observations{margin:0;padding-left:1.5rem;max-width:70rem}
+.rp-app .rp-observations li{padding:7px 0;border-bottom:1px solid #e1e6dc}
+.rp-app .rp-observations li>span,.rp-app .rp-observations li>strong{margin-left:.9em;color:var(--mut);white-space:normal}
+.rp-app .rp-observations li>p{margin:.25em 0 0;font-size:.88rem}
