@@ -15,6 +15,12 @@ if (input) {
   const license = document.querySelector('#desk-license');
   const order = document.querySelector('#desk-order');
   const noResults = document.querySelector('#desk-empty');
+  const pager = document.querySelector('.rp-pagination');
+  const prev = document.querySelector('#desk-prev');
+  const next = document.querySelector('#desk-next');
+  const pageLabel = document.querySelector('#desk-page');
+  const pageSize = 12;
+  let page = 1;
   try {
     const response = await fetch(new URL('./search.wasm', import.meta.url));
     if (!response.ok) throw new Error('Search unavailable');
@@ -33,6 +39,33 @@ if (input) {
       const parts=u.pathname.split('/').filter(Boolean);if(parts.length<2||parts.length>(u.hostname==='gitlab.com'?6:2)||parts.some(x=>!/^[a-zA-Z0-9_.-]{1,75}$/.test(x) || x==="." || x===".."))return null;
       return u.origin+'/'+parts.join('/');}catch{return null}
     };
+    const savedView=params.get('view')==='saved';
+    const compareView=params.get('view')==='compare';
+    if(savedView){
+      document.body.classList.add('rp-saved-mode');
+      savedOnly.checked=true;
+      document.querySelector('#workspace-title').textContent='Saved repositories';
+      document.querySelector('#workspace-intro').textContent='Your personal shortlist in this browser. No account or sync.';
+      document.querySelector('#workspace-results').textContent='Your shortlist';
+      document.querySelector('#workspace-metrics').hidden=true;
+      document.querySelector('[data-rp-current]').textContent='Saved Repositories';
+      for(const a of document.querySelectorAll('[data-workspace="overview"]'))a.removeAttribute('aria-current');
+      for(const a of document.querySelectorAll('[data-workspace="saved"]'))a.setAttribute('aria-current','page');
+    }
+    if(compareView){
+      document.querySelector('#workspace-title').textContent='Compare repositories';
+      document.querySelector('#workspace-intro').textContent='Select two repositories below to compare their public snapshot.';
+      document.querySelector('#workspace-results').textContent='Choose repositories';
+      document.querySelector('#workspace-metrics').hidden=true;
+      document.querySelector('[data-rp-current]').textContent='Compare Repositories';
+      for(const a of document.querySelectorAll('[data-workspace="overview"]'))a.removeAttribute('aria-current');
+      for(const a of document.querySelectorAll('[data-workspace="compare"]'))a.setAttribute('aria-current','page');
+      const a=document.createElement('a');a.href='compare/';a.textContent='Read the comparison guide ↗';
+      shared.append(a);
+    }
+    const missing=document.createElement('div');
+    missing.className='rp-saved-archive';
+    shared.after(missing);
     const target=trustedRepo(params.get('repo')||'');
     if (params.has('q')) input.value=params.get('q').slice(0,120);
     const selectFromUrl=(select,k)=>{const value=params.get(k);if(value&&Array.from(select.options).some(option=>option.value===value))select.value=value;};
@@ -46,7 +79,7 @@ if (input) {
       }
     }
     const copy=async (url,label)=>{try{await navigator.clipboard.writeText(url);feedback.textContent=label+' copied.';}catch{feedback.textContent=url;}};
-    const viewLink=()=>{const u=new URL(location.pathname,location.origin);if(input.value.trim())u.searchParams.set('q',input.value.trim());if(signal.value!=='0')u.searchParams.set('signal',signal.value);if(license.value!=='0')u.searchParams.set('license',license.value);if(order.value!=='editorial')u.searchParams.set('sort',order.value);return u.href;};
+    const viewLink=()=>{const u=new URL(location.pathname,location.origin);if(compareView)u.searchParams.set('view','compare');if(input.value.trim())u.searchParams.set('q',input.value.trim());if(signal.value!=='0')u.searchParams.set('signal',signal.value);if(license.value!=='0')u.searchParams.set('license',license.value);if(order.value!=='editorial')u.searchParams.set('sort',order.value);return u.href;};
     const drawCompare=()=>{
       comparePanel.replaceChildren();comparePanel.hidden=selectedRows.size===0;
       if(comparePanel.hidden)return;
@@ -62,7 +95,7 @@ if (input) {
 
     const run = () => {
       const q = encoder.encode(input.value);
-      let count = 0;
+      const matches = [];
       const ordering = order.value;
       const selected = Number(signal.value);
       const only = Number(license.value);
@@ -76,12 +109,37 @@ if (input) {
           matched = wasm.search_accept(q.length, bytes.length, selected, Number(node.dataset.marks), Number(node.dataset.license), only) === 1;
         }
         if(savedOnly.checked&&!saved.has(node.dataset.url)) matched=false;
-        node.hidden = !matched;
-        if (matched) count++;
-        grid.append(node);
+        if (matched) matches.push(node);
       }
-      counter.textContent = `${count} of ${items.length} repositories`;
-      noResults.hidden = count > 0;
+      const count=matches.length;
+      const pages=Math.max(1,Math.ceil(count/pageSize));
+      page=Math.min(page,pages);
+      const visible=new Set(matches.slice((page-1)*pageSize,page*pageSize));
+      for (const {node} of items) { node.hidden=!visible.has(node);grid.append(node); }
+      counter.textContent=count ? `Showing ${(page-1)*pageSize+1}–${Math.min(page*pageSize,count)} of ${count} matching · ${items.length} sampled` : `0 matching · ${items.length} sampled`;
+      noResults.textContent=savedOnly.checked&&saved.size===0?'Nothing saved yet. Open Overview and choose Save on a repository.':'No repositories in this snapshot match the current filters.';
+      noResults.hidden=count>0;
+      pager.hidden=pages<2;
+      prev.disabled=page<=1;next.disabled=page>=pages;
+      pageLabel.textContent=`Page ${page} of ${pages}`;
+      missing.replaceChildren();
+      if(savedOnly.checked){
+        const known=new Set(items.map(x=>x.node.dataset.url));
+        const absent=[...saved].filter(x=>!known.has(x)&&trustedRepo(x));
+        if(absent.length){
+          const details=document.createElement('details');details.className='rp-about';
+          const name=document.createElement('summary');name.textContent=`Saved outside this snapshot (${absent.length})`;details.append(name);
+          const ul=document.createElement('ul');details.append(ul);
+          for(const raw of absent){
+            const li=document.createElement('li');const a=document.createElement('a');const url=trustedRepo(raw);
+            a.href=url;a.textContent=new URL(url).pathname.slice(1);li.append(a,' ');
+            const b=document.createElement('button');b.type='button';b.textContent='Remove';
+            b.addEventListener('click',()=>{saved.delete(raw);try{localStorage.setItem(key,JSON.stringify([...saved]));}catch{}run();});
+            li.append(b);ul.append(li);
+          }
+          missing.append(details);
+        }
+      }
     };
     for(const item of items){
       const n=item.node;
@@ -96,16 +154,19 @@ if (input) {
     }
     const clear=document.createElement('button');clear.type='button';clear.textContent='Clear saved';tools.append(clear);
     clear.addEventListener('click',()=>{saved.clear();try{localStorage.removeItem(key);}catch{} for(const {node} of items){const b=node.querySelector('.save-repo');b.textContent='Save';b.setAttribute('aria-pressed','false');}feedback.textContent='Saved list cleared.';run();});
-    savedOnly.addEventListener('change',run);
+    const firstPage=()=>{page=1;run();};
+    savedOnly.addEventListener('change',firstPage);
+    const flip=offset=>{page+=offset;run();document.querySelector('#discover').scrollIntoView({block:'start'});};
+    prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
     document.querySelector('#desk-copy-view').addEventListener('click',()=>copy(viewLink(),'View link'));
     const density=document.querySelector('#desk-density');
     density.addEventListener('click',()=>{const compact=grid.classList.toggle('compact-results');density.setAttribute('aria-pressed',String(!compact));density.textContent=compact?'Cards view':'List view';});
     tools.hidden=false;
     form.querySelector('fieldset').disabled = false;
     filterHint.hidden = true;
-    form.addEventListener('input', run);
+    form.addEventListener('input', firstPage);
     form.addEventListener('submit', event => {event.preventDefault();run();});
-    form.addEventListener('reset', () => {savedOnly.checked=false;requestAnimationFrame(run);});
+    form.addEventListener('reset', () => {savedOnly.checked=savedView;requestAnimationFrame(firstPage);});
     run();
   } catch {
     filterHint.textContent = 'Search is unavailable in this browser. All snapshot cards and individual feeds remain readable.';
