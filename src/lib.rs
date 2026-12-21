@@ -6,6 +6,7 @@ use url::Url;
 pub mod view;
 pub mod rank;
 pub mod compare;
+pub mod agents;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Repo { pub name:String, pub host:String, pub url:String, pub published:String, pub kind:String, pub description:String, pub license:Option<String>, pub stars:u64, pub features:Vec<String>, pub evidence:String, pub practical:String, pub reviewed:bool }

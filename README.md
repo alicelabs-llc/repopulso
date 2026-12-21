@@ -1,6 +1,6 @@
 # RepoPulso
 
-Radar público en español. Toda la lógica del producto es Rust; HTML y CSS no contienen JavaScript propio. Cloudflare ejecuta el artefacto WASM mediante el adaptador generado por worker-rs. D1 guarda las ediciones; seguimiento local mediante cookie.
+English-language public repository radar. Toda la lógica del producto es Rust; HTML y CSS no contienen JavaScript propio. Cloudflare ejecuta el artefacto WASM mediante el adaptador generado por worker-rs. D1 guarda las ediciones; seguimiento local mediante cookie.
 
 - /api/edition?dia=AAAA-MM-DD: edición JSON (zona Quito).
 - /feed.xml: RSS; no recolecta correos.
@@ -18,3 +18,11 @@ Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilaci
 - The public interface is in English. Source descriptions may use their original language. The newsletter is not yet collecting subscriptions.
 
 `/compare?a=PUBLIC_REPO_URL&b=PUBLIC_REPO_URL` shows public repository metadata side by side, with unique and shared topics and a license-review gate. It excludes self-comparisons and does not infer compatibility or fetch source code.
+
+### Agent access
+
+Connect a Streamable HTTP MCP client to https://repopulso.tiledbuffalo13.chatgpt.site/mcp.
+See /agents and /.well-known/mcp.json for the read-only tool manifest. Agents can read
+daily editions, compare repositories, and search the live MarketNow catalog. MarketNow
+search does not install, buy, or certify tools. The first-party /projects page is separated
+from editorial rankings. Stars are optional manual actions on GitHub.
