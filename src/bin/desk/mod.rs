@@ -1,3 +1,5 @@
+mod shell;
+pub(super) use shell::workspace;
 use super::{api,extract,save,static_shell,Ranked};
 use chrono::{DateTime,Days,NaiveDate,Utc};
 use repopulso::{esc,license,local_day,rank};
@@ -189,7 +191,7 @@ fn own_caution(m:&Unified)->String{
  else if m.marks&16!=0{"A young repository with substantial lifetime stars. Review recent changes rather than assuming continued growth.".into()}
  else{"An established project in the editorial shortlist. Compare current documentation with your requirements.".into()}
 }
-fn unified(root:&Path,now:DateTime<Utc>,ticker:&str,shelves:&[Shelf],daily:&[repopulso::Repo],rising:&[Ranked],hall:&[Ranked])->Result<String,Box<dyn std::error::Error>> {
+fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[repopulso::Repo],rising:&[Ranked],hall:&[Ranked])->Result<String,Box<dyn std::error::Error>> {
  let mut map=BTreeMap::new();
  for t in daily{put(&mut map,t,8,None,None);}
  for r in rising{put(&mut map,&r.repo,16,None,r.last_push.as_deref())}
@@ -200,9 +202,13 @@ fn unified(root:&Path,now:DateTime<Utc>,ticker:&str,shelves:&[Shelf],daily:&[rep
  let mut rows=map.into_values().collect::<Vec<_>>();
  rows.sort_by(|a,b|b.marks.count_ones().cmp(&a.marks.count_ones()).then_with(||b.checked.is_some().cmp(&a.checked.is_some())).then_with(||b.checked.and_then(|c|c.delta_stars).cmp(&a.checked.and_then(|c|c.delta_stars))).then_with(||repopulso::total(b.repo).cmp(&repopulso::total(a.repo))).then_with(||a.repo.name.cmp(&b.repo.name)));
  let mut h=String::new();
- h.push_str(r#"<div class="utility-actions"><a href="https://github.com/alicelabs-llc/repopulso">Star RepoPulso on GitHub ↗</a><a href="/repopulso/llms.txt">Agent guide</a><a href="/repopulso/feed.xml">RSS</a></div>"#);
- h.push_str(ticker);
- let _=write!(h,"<section class=\"unified-head\" id=\"discover\"><div><p class=\"eyebrow\">SIGNALS / ONE BOARD</p><h2>Discovery terminal</h2><p><time datetime=\"{}\">{} UTC</time> · {} distinct repositories · rebuilt hourly, not streamed.</p></div><a href=\"{BASE}/data/discovery.json\">Data snapshot ↗</a></section>",now.to_rfc3339(),now.format("%Y-%m-%d %H:%M"),rows.len());
+ let _=write!(h,r#"<section class="rp-title"><div><p class="eyebrow">DISCOVER / OVERVIEW</p><h1 id="workspace-title">Discovery overview</h1><p id="workspace-intro">Track new repositories, uncover overlooked projects and revisit older code.</p></div><div class="rp-fresh"><span>HOURLY SNAPSHOT</span><time datetime="{}">{} UTC</time></div></section><div id="workspace-metrics" class="rp-metrics">"#,now.to_rfc3339(),now.format("%d %b · %H:%M"));
+ for (label,route,mask) in [("Hourly pulse","pulse/",1),("New today","daily/",8),("Hidden gems","gems/",2),("Revival watch","revival/",4)] {
+   let count=rows.iter().filter(|r|r.marks & mask != 0).count();
+   let amount=if count==0 {"—".to_owned()}else{count.to_string()};
+   let _=write!(h,r#"<a href="{BASE}/{route}"><span>{label}</span><strong>{amount}</strong><small>Open view ↗</small></a>"#);
+ }
+ h.push_str(r#"</div><section class="rp-results-head" id="discover"><h2 id="workspace-results">Repository explorer</h2><a href="/repopulso/data/discovery.json">JSON snapshot ↗</a></section>"#);
  h.push_str(r#"<form id="desk-filters"><fieldset class="unified-filters" disabled><legend>Filter this snapshot</legend><label>Search repositories<input type="search" id="desk-query" placeholder="e.g. Rust, automation, MIT" maxlength="120" autocomplete="off"></label><label>Signal<select id="desk-signal"><option value="0">All signals</option>"#);
  for (k,title) in LABELS{let _=write!(h,"<option value=\"{k}\">{title}</option>");}
  h.push_str(r#"</select></label><label>License<select id="desk-license"><option value="0">All licenses</option><option value="1">Permissive</option><option value="2">Not verified</option><option value="3">Needs review</option></select></label><label>Sort by<select id="desk-order"><option value="editorial">Discovery order</option><option value="star">Lifetime stars</option><option value="movement">Observed star gain</option><option value="latest">Last push</option></select></label><button type="reset">Reset</button></fieldset><p id="desk-hint">Loading browser search. The full snapshot is readable below.</p><noscript><p>Search requires WebAssembly. All snapshot cards are available below.</p></noscript></form><p id="desk-count" role="status">"#);
@@ -227,8 +233,7 @@ fn unified(root:&Path,now:DateTime<Utc>,ticker:&str,shelves:&[Shelf],daily:&[rep
      esc(public_url),esc(&r.name),repopulso::total(r),esc(&r.description),rank::stars(r.stars),esc(&mv),esc(m.pushed.unwrap_or("Not verified")),esc(&own_caution(m)),esc(label),esc(visible_license),esc(caution),esc(evidence),esc(public_url),esc(&share));
 
  }
- h.push_str("</section>");
- h.push_str(r#"<section class="compare"><h2>Read the signals, not just the stars</h2><p>Deduplicated by repository. Lifetime stars are popularity, a push is not a release, and an inactive repository may still be maintained. Measured movement appears only after two valid observations. Explore each feed for its coverage and criteria.</p><div class="pair-links"><a href="/repopulso/daily/">Daily edition</a><a href="/repopulso/rising/">Rising Stars</a><a href="/repopulso/weekly/">Best of the Week</a><a href="/repopulso/hall-of-fame/">Hall of Fame</a><a href="/repopulso/feed.xml">RSS ↗</a></div></section><section class="subscribe"><p class="eyebrow">NEWSLETTER / COMING SOON</p><h2>Get the daily newsletter</h2><p>Any email provider will be supported. We are not collecting email addresses yet.</p><div class="newsletter"><label for="coming-email">Your email address</label><div><input id="coming-email" type="email" placeholder="you@example.com" disabled><button type="button" disabled>Subscribe</button></div></div><a class="cta" href="/repopulso/feed.xml">Follow via RSS ↗</a></section>"#);
+ h.push_str(r#"</section><nav class="rp-pagination" hidden aria-label="Result pages"><button id="desk-prev" type="button">Previous</button><span id="desk-page" aria-live="polite"></span><button id="desk-next" type="button">Next</button></nav><details class="rp-about"><summary>How to read this data</summary><p>A push is not a release. Lifetime stars are not momentum. Movement is only shown after two comparable observations. These are sampled repositories, not a full search of GitHub or a license or security audit.</p></details><div class="rp-newsletter"><span>Daily newsletter · coming soon</span><span>No email addresses are collected.</span><a href="/repopulso/feed.xml">Follow via RSS ↗</a></div>"#);
  let js=include_str!("../../../ui/search.js");
  let css=include_str!("../../style.css");
  let asset_name=|stem:&str,extension:&str,body:&str| {
