@@ -26,3 +26,9 @@ See /agents and /.well-known/mcp.json for the read-only tool manifest. Agents ca
 daily editions, compare public repositories and find first-party AliceLabs projects.
 The first-party /projects page is separate from editorial rankings. Stars are optional
 manual actions on GitHub. The radar does not install or run any repositories.
+
+### Privacy and footer
+All public HTML views share the AliceLabs LLC footer. Public policies are at
+/privacy and /terms. The optional watchlist stores identifiers in a first-party
+cookie; /privacy provides a same-origin control to clear it. Newsletter inputs
+remain disabled and do not collect email addresses.

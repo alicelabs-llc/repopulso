@@ -289,8 +289,19 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
  let u=req.url()?;let p=u.path();let today=local_day(clock());
  let origin=u.origin().ascii_serialization();
  if p=="/api/mcp"{return mcp(req,&env,today,&origin).await}
+ if p=="/watchlist/clear"&&req.method()==Method::Post{
+  if req.headers().get("origin")?.as_deref()!=Some(origin.as_str()){return Response::error("Origin not allowed",403)}
+  let mut r=Response::empty()?.with_status(303);
+  r.headers_mut().set("location","/privacy")?;
+  r.headers_mut().set("set-cookie","rp_watch=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")?;
+  r.headers_mut().set("cache-control","no-store")?;
+  return Ok(r);
+ }
+
  if req.method()==Method::Get {
   match p {
+   "/privacy"=>return txt(crate::legal::privacy(),"text/html; charset=utf-8"),
+   "/terms"=>return txt(crate::legal::terms(),"text/html; charset=utf-8"),
    "/agents"=>return txt(agents::guide(&origin),"text/html; charset=utf-8"),
    "/projects"=>return txt(agents::portfolio(),"text/html; charset=utf-8"),
    "/api/projects"=>return json_response(agents::projects()),
