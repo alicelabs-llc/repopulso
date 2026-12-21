@@ -77,7 +77,10 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  save(root,"index.html",&h)?;
  let wh=rel(&strip_forms(rank::page("weekly",day,&week,"stars",status(wok))));
  save(root,"weekly/index.html",&wh)?;
- let hh=rel(&strip_forms(rank::page("hall",day,&seed.hall,"stars","Editorial snapshots; observed dates shown per repository"))).replace("</main>","<div class=\"compare\"><h2>What’s new?</h2><p><a href=\"/repopulso/rising/\">Rising Stars</a> ranks newer repositories by lifetime stars, not age.</p></div></main>");
+ let mut preview=String::from("<section class=\"compare\"><p class=\"eyebrow\">NEW REPOSITORIES / 30 DAYS</p><h2>Rising Stars</h2><p>New projects with at least 100 lifetime stars, shown separately from the established Hall of Fame.</p><ol>");
+ for r in rising.iter().take(5){preview.push_str(&format!("<li><a href=\"{}\">{}</a> · {} stars · created {}</li>",esc(&r.repo.url),esc(&r.repo.name),rank::stars(r.repo.stars),esc(&r.created)));}
+ preview.push_str("</ol><p><a href=\"/repopulso/rising/\">See all Rising Stars ↗</a></p></section></main>");
+ let hh=rel(&strip_forms(rank::page("hall",day,&seed.hall,"stars","Editorial snapshots; observed dates shown per repository"))).replace("</main>",&preview);
  save(root,"hall-of-fame/index.html",&hh)?;
  let rh=rel(&strip_forms(rank::page("weekly",day,&rising,"stars",status(rok)))).replace("Best of the Week","Rising Stars").replace("A rolling seven-day selection by creation date, with measured star changes only when a historical baseline exists.","Repositories created during the last 30 days with at least 100 lifetime stars. This is not a measure of stars gained this week.");
  save(root,"rising/index.html",&rh)?;
