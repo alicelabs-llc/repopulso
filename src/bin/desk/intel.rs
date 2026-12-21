@@ -1,4 +1,4 @@
-use super::{BASE,Card,Sample,Unified,own_caution};
+use super::{BASE,Card,Sample,Unified,community,own_caution};
 use crate::{save,static_shell};
 use chrono::{DateTime,Duration,Utc};
 use repopulso::{Repo,esc,license,rank,repo_ref};
@@ -59,6 +59,7 @@ fn safe(r:&Repo)->Option<(&'static str,String)>{
  if !name.eq_ignore_ascii_case(&r.name)||name.split('/').any(|p|p.is_empty()||p=="."||p==".."||p.starts_with('.')) {return None}
  Some((slug,name.to_ascii_lowercase()))
 }
+pub(super) fn public_key(r:&Repo)->Option<String>{safe(r).map(|(h,n)|format!("{h}/{n}"))}
 pub(super) fn url(r:&Repo)->Option<String>{safe(r).map(|(h,n)|format!("{BASE}/repo/{h}/{n}/"))}
 fn file(r:&Repo)->Option<String>{safe(r).map(|(h,n)|format!("repo/{h}/{n}/index.html"))}
 fn full(r:&Repo)->Option<String>{safe(r).map(|(h,n)|format!("https://{}{}{}",if h=="codeberg" {"codeberg.org"} else if h=="github" {"github.com"} else {"gitlab.com"},"/",n))}
@@ -112,7 +113,8 @@ fn page_row(row:&Unified<'_>,points:&[Point],rows:&[Unified<'_>])->String{
   content.push_str(r#"<section class="compare"><h2>Related repositories</h2><p>Shared discovery topics, not drop-in replacements. Check license, dependencies and interface before adopting.</p><ul class="rp-observations">"#);
   for x in related{content.push_str(&small_row(x,true));}content.push_str("</ul></section>");
  }
- static_shell(&r.name,&r.description,&content)
+ if let Some(k)=public_key(r){content.push_str(&community::profile(&k));}
+ community::wire(static_shell(&r.name,&r.description,&content))
 }
 
 pub(super) fn publish(root:&Path,now:DateTime<Utc>,rows:&[Unified<'_>],samples:&BTreeMap<String,Sample>)->std::io::Result<()>{

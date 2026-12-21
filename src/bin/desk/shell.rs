@@ -6,6 +6,7 @@ const GROUPS: &[(&str, &[(&str, &str, &str)])] = &[
  ("Discover", &[("", "Overview", "grid"), ("pulse/", "Hourly Pulse", "pulse"), ("topics/", "Browse Topics", "folder"), ("daily/", "New Today", "sun"), ("rising/", "Rising Stars", "trend"), ("gems/", "Hidden Gems", "diamond"), ("revival/", "Revival Watch", "clock")]),
  ("Rankings", &[("momentum/", "Momentum 24h / 7d", "trend"), ("weekly/", "Best of the Week", "bars"), ("hall-of-fame/", "Hall of Fame", "star")]),
  ("Workspace", &[("?view=saved", "Saved Repositories", "bookmark"), ("?view=compare", "Compare Repositories", "compare")]),
+ ("Community", &[("community/", "Votes & Reviews", "star")]),
  ("Promotions", &[("sponsored/", "Sponsored Spotlight", "star"), ("promote/", "Promote Your Repo", "trend")]),
  ("Resources", &[("agents/", "Connect an Agent", "code"), ("projects/", "AliceLabs Projects", "folder"), ("submit/", "Submit a Repo", "arrow")]),
 ];

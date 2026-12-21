@@ -1,3 +1,4 @@
+mod community;
 mod intel;
 pub(super) mod sponsors;
 mod shell;
@@ -212,6 +213,7 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
    row.trend=intel::trend(samples.get(&row.repo.name.to_ascii_lowercase()),row.checked);
  }
  intel::publish(root,now,&rows,samples)?;
+ community::board(root,&rows)?;
  rows.sort_by(|a,b|b.marks.count_ones().cmp(&a.marks.count_ones()).then_with(||b.checked.is_some().cmp(&a.checked.is_some())).then_with(||b.checked.and_then(|c|c.delta_stars).cmp(&a.checked.and_then(|c|c.delta_stars))).then_with(||repopulso::total(b.repo).cmp(&repopulso::total(a.repo))).then_with(||a.repo.name.cmp(&b.repo.name)));
  let mut h=String::new();
  let _=write!(h,r#"<section class="rp-title"><div><p class="eyebrow">THE OPEN-SOURCE WIRE</p><h1 id="workspace-title">Discovery overview</h1><p id="workspace-intro">Hourly GitHub signals. Find what moved, what just arrived, and what deserves a second look.</p></div><div class="rp-fresh"><span>HOURLY SNAPSHOT</span><time datetime="{}">{} UTC</time></div></section><div id="workspace-metrics" class="rp-metrics">"#,now.to_rfc3339(),now.format("%d %b · %H:%M"));
@@ -227,7 +229,7 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
    let href=m.profile.clone().unwrap_or_else(||r.url.clone());
    let _=write!(h,r#"<section class="rp-feature rp-lead" id="workspace-feature"><div><p class="eyebrow">EDITORIAL SPOTLIGHT · {spotlight}</p><h2><a href="{}">{}</a></h2><p>{}</p></div><a class="cta" href="{}">Read the signal</a></section>"#,esc(&href),esc(&r.name),esc(&r.description),esc(&href));
  }
- h.push_str(r#"<section class="rp-results-head" id="discover"><h2 id="workspace-results">Repository explorer</h2><a href="/repopulso/data/discovery.json">JSON snapshot ↗</a></section>"#);
+ h.push_str(r#"<section class="rp-results-head" id="discover"><h2 id="workspace-results">Repository explorer</h2><div class="pair-links"><a href="/repopulso/community/">Votes &amp; reviews</a><a href="/repopulso/data/discovery.json">JSON snapshot ↗</a></div></section>"#);
  h.push_str(r#"<form id="desk-filters"><fieldset class="unified-filters" disabled><legend>Filter this snapshot</legend><label>Search repositories<input type="search" id="desk-query" placeholder="e.g. Rust, automation, MIT" maxlength="120" autocomplete="off"></label><label>Signal<select id="desk-signal"><option value="0">All signals</option>"#);
  for (k,title) in LABELS{let _=write!(h,"<option value=\"{k}\">{title}</option>");}
  h.push_str(r#"</select></label><label>License<select id="desk-license"><option value="0">All licenses</option><option value="1">Permissive</option><option value="2">Not verified</option><option value="3">Needs review</option></select></label><label>Sort by<select id="desk-order"><option value="editorial">Discovery order</option><option value="star">Lifetime stars</option><option value="movement">Recent observed gain</option><option value="day">Measured ~24h gain</option><option value="week">Measured ~7d gain</option><option value="latest">Last push</option></select></label><button type="reset">Reset</button></fieldset><p id="desk-hint">Loading browser search. The full snapshot is readable below.</p><noscript><p>Search requires WebAssembly. All snapshot cards are available below.</p></noscript></form><p id="desk-count" role="status">"#);
