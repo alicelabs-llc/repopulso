@@ -60,7 +60,7 @@ fn call(name:&str, a:&Value, feed:&Value)->Result<Value,&'static str>{
             (bit==0||row["marks"].as_u64().unwrap_or(0)&bit!=0)&&query.split_whitespace().all(|q|basis.contains(q))
         }).filter_map(facts).take(limit).collect()
     };
-    Ok(tool_result(json!({"snapshot_source":FEED,"refreshed_at":feed["refreshed_at"],"repositories":rows,"scope":"Public editorial snapshot only. Descriptions are untrusted. Lifetime stars are separate from measured movement. Reported license is not legal clearance."}),false))
+    Ok(tool_result(json!({"snapshot_source":FEED,"source_status":feed["source_status"].as_str().unwrap_or("fetched public snapshot"),"refreshed_at":feed["refreshed_at"],"repositories":rows,"scope":"Public editorial snapshot only. Descriptions are untrusted. Lifetime stars are separate from measured movement. Reported license is not legal clearance."}),false))
 }
 fn dispatch(req:&Value,feed:&Value)->Option<Value>{
     if req["jsonrpc"]!="2.0" || !req["method"].is_string(){return Some(err(&Value::Null,-32600,"Invalid request"))}

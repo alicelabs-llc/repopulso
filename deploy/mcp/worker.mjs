@@ -1,5 +1,6 @@
 // HTTP transport adapter; JSON-RPC, MCP tools and repository queries run in Rust/Wasm.
 import module from './repomcp.wasm';
+import fallback from './fallback.txt';
 const HOME='https://alicelabs-llc.github.io/repopulso';
 const ORIGIN=new URL(HOME).origin;
 const FEED=HOME+'/data/discovery.json';
@@ -21,10 +22,10 @@ async function readBounded(res,max){
 }
 async function snapshot(){
  try {
-  const r=await fetch(FEED,{redirect:'error',cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':120,'400-599':0}}});
-  if(r.ok){const bytes=await readBounded(r,MAX_SNAPSHOT);if(bytes)return bytes}
+  const r=await fetch(FEED,{redirect:'follow',headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':120,'400-599':0}}});
+  if(r.ok&&new URL(r.url).origin===ORIGIN){const bytes=await readBounded(r,MAX_SNAPSHOT);if(bytes){const data=JSON.parse(new TextDecoder().decode(bytes));if(Array.isArray(data?.repositories)&&typeof data.refreshed_at==='string')return bytes;}}
  }catch{}
- return encoder.encode('null');
+ return encoder.encode(fallback);
 }
 function sendRust(req,feed){
  rust??=new WebAssembly.Instance(module,{}).exports;

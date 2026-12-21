@@ -69,7 +69,7 @@ at /daily/ and a deduplicated client-independent snapshot is at /data/discovery.
 
 The remote Worker is an HTTP adapter for the same Rust MCP executable compiled with
 `cargo build --locked --release --bin repomcp --target wasm32-unknown-unknown`.
-Deploy `deploy/mcp/worker.mjs` and the compiled `repomcp.wasm` as two Worker modules.
+Deploy `deploy/mcp/worker.mjs` and the compiled `repomcp.wasm` together with a text module called `fallback.txt`: a verified copy of the public discovery JSON with `source_status` set to `bundled snapshot; upstream unavailable`. Never reset the snapshot timestamp.
 The only upstream is the public, bounded Pages discovery snapshot. The Worker
 accepts JSON-RPC POSTs and does not implement an SSE listening stream or any write
 operation. Keep the Rust/Wasm and Worker together when deploying changes.
