@@ -31,6 +31,9 @@ impl Tier {
     fn plan(self) -> &'static str {
         match self { Self::Day => "One day", Self::Week => "One week", Self::Month => "One month" }
     }
+    fn credits(self) -> u16 {
+        match self { Self::Day => 1, Self::Week => 3, Self::Month => 8 }
+    }
     fn detail(self) -> &'static str {
         match self {
             Self::Day => "For a release, launch or milestone. Runs on one Quito calendar date.",
@@ -102,7 +105,7 @@ fn window(placements: &[Placement], tier: Tier, day: NaiveDate) -> Value {
     listings.sort_by_cached_key(|listing| listing.repository.to_ascii_lowercase());
     listings.dedup_by(|a, b| a.repository.eq_ignore_ascii_case(&b.repository));
     json!({
-        "id": tier.id(), "title": tier.title(), "starts_on": from,
+        "id": tier.id(), "title": tier.title(), "credits": tier.credits(), "starts_on": from,
         "ends_before": until, "placements": listings
     })
 }
@@ -154,18 +157,38 @@ fn render_board(data: &Value) -> String {
     h
 }
 
+const PACKS: [u16; 3] = [3, 8, 20];
+fn quote(pack: u16, tier: Tier) -> Option<u16> {
+    if !PACKS.contains(&pack) { return None }
+    pack.checked_sub(tier.credits())
+}
+
 pub(crate) fn promote() -> String {
-    let mut h = format!(r#"<section class="rp-sponsor" aria-labelledby="rp-promote-heading"><h2 id="rp-promote-heading">Choose a placement</h2><p>{NOTICE}</p><div class="rp-plan-grid">"#);
+    let mut h = format!(r#"<section class="rp-sponsor" aria-labelledby="rp-promote-heading"><h2 id="rp-promote-heading">Choose a placement</h2><p>{NOTICE}</p><p><strong>Pilot:</strong> estimate credits and request a slot. No payments, transferable balance or automatic renewals are active.</p><div class="rp-plan-grid">"#);
     for tier in Tier::ALL {
-        let subject = format!("RepoPulso sponsorship inquiry: {}", tier.plan());
+        let subject = format!("RepoPulso credits pilot: {}", tier.plan());
+        let body = format!("Public repository URL:\nPreferred date or period:\nOne sentence about the release or project:\nPlacement: {} ({} credits)\n",tier.plan(),tier.credits());
         let query: String = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("subject", &subject)
-            .append_pair("body", "Public repository URL:\nPreferred date or period:\nOne sentence about the release or project:\n")
+            .append_pair("body", &body)
             .finish().replace('+', "%20");
-        let _ = write!(h, r#"<section class="rp-plan"><span class="rp-sponsor-badge">{}</span><h3>{}</h3><p>{}</p><a class="cta" href="mailto:{CONTACT}?{}">Request {} placement</a></section>"#,
-            tier.title(), tier.plan(), tier.detail(), esc(&query), tier.id().replace('-', " "));
+        let _ = write!(h, r#"<section class="rp-plan"><span class="rp-sponsor-badge">{}</span><h3>{} · {} {}</h3><p>{}</p><a class="cta" href="mailto:{CONTACT}?{}">Request {} placement</a></section>"#,
+            tier.title(), tier.plan(), tier.credits(), if tier.credits()==1 {"credit"}else{"credits"}, tier.detail(), esc(&query), tier.id().replace('-', " "));
     }
-    let _ = write!(h, r#"</div><div class="rp-feature"><h3>How reservations work</h3><ol><li>Email a public GitHub, GitLab or Codeberg URL, your preferred dates, and a short project summary.</li><li>AliceLabs checks whether the project qualifies and confirms availability and price before any payment.</li><li>If approved and booked, the placement appears with the Sponsored label and expires at the end of the agreed period.</li></ol><p>This page does not collect payment or contact details. Read the <a href="{BASE}/privacy/">privacy policy</a> and <a href="{BASE}/terms/">terms</a>, or <a href="{BASE}/sponsored/">view current placements</a>.</p></div></section>"#);
+    h.push_str(r#"</div><section class="rp-feature" aria-labelledby="sim-heading"><h3 id="sim-heading">Credit estimator</h3><p>Explore example packs. The estimator does not issue, debit or purchase credits.</p><div id="rp-credit-controls" class="pair-links" hidden><label>Example pack<select id="rp-credit-pack"><option value="3">3 credits</option><option value="8">8 credits</option><option value="20">20 credits</option></select></label><label>Placement<select id="rp-credit-tier"><option value="today">One day</option><option value="this-week">One week</option><option value="this-month">One month</option></select></label></div><p id="rp-credit-result" role="status" aria-live="polite" hidden></p><div id="rp-credit-matrix"><table><caption>Credits left after one placement</caption><thead><tr><th scope="col">Pack</th><th scope="col">Day</th><th scope="col">Week</th><th scope="col">Month</th></tr></thead><tbody>"#);
+    for pack in PACKS {
+        let _ = write!(h,r#"<tr><th scope="row">{pack}</th>"#);
+        for tier in Tier::ALL {
+            let outcome=match quote(pack,tier){
+                Some(remaining)=>format!("{} {} used · {remaining} left",tier.credits(),if tier.credits()==1{"credit"}else{"credits"}),
+                None=>format!("Needs {} more credits",tier.credits()-pack),
+            };
+            let _=write!(h,r#"<td data-rp-calc="{pack}-{}">{outcome}</td>"#,tier.id());
+        }
+        h.push_str("</tr>");
+    }
+    h.push_str("</tbody></table></div></section>");
+    let _ = write!(h, r#"<div class="rp-feature"><h3>How reservations work</h3><ol><li>Email a public GitHub, GitLab or Codeberg URL, your preferred dates, and a short project summary.</li><li>AliceLabs verifies the repository and availability. For the pilot, there is no online purchase or self-serve redemption.</li><li>Reviewed placements appear with the Sponsored label and expire after the agreed period.</li></ol><p>This page takes no payments. See <a href="{BASE}/privacy/">privacy</a>, <a href="{BASE}/terms/">terms</a> or <a href="{BASE}/sponsored/">current placements</a>.</p></div></section>"#);
     h
 }
 
@@ -198,6 +221,14 @@ mod tests {
         let rows = [placement(Tier::Week, from), placement(Tier::Week, from)];
         assert_eq!(window(&rows, Tier::Week, date("2026-12-27"))["placements"].as_array().unwrap().len(), 1);
         assert_eq!(window(&rows, Tier::Week, date("2026-12-28"))["placements"].as_array().unwrap().len(), 0);
+    }
+    #[test] fn credit_pack_estimates_do_not_overdraw() {
+        assert_eq!(quote(3, Tier::Week), Some(0));
+        assert_eq!(quote(3, Tier::Month), None);
+        assert_eq!(quote(8, Tier::Day), Some(7));
+        assert_eq!(quote(20, Tier::Month), Some(12));
+        assert_eq!(quote(999, Tier::Day), None);
+        assert_eq!(promote().matches("data-rp-calc=").count(), 9);
     }
     #[test] fn render_an_empty_board_and_reservation_link() {
         let day = date("2026-12-21");
