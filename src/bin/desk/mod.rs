@@ -128,10 +128,11 @@ fn block(s:&Shelf,now:DateTime<Utc>)->String{
  }
  h.push_str("</div>");h
 }
-pub fn publish(root:&Path,now:DateTime<Utc>,live:bool)->Result<String,Box<dyn std::error::Error>>{
+pub fn publish(root:&Path,now:DateTime<Utc>,live:bool,daily:&[repopulso::Repo],rising:&[Ranked],hall:&[Ranked])->Result<String,Box<dyn std::error::Error>>{
  let old:BTreeMap<String,Sample>=fs::read(CACHE).ok().and_then(|x|serde_json::from_slice(&x).ok()).unwrap_or_default();
  let mut next=old.clone();next.retain(|_,x|now.signed_duration_since(x.at).num_hours()<4&&x.at<=now);
  let mut ticker=String::from("<section class=\"desk-tape\" aria-label=\"Hourly discovery feeds\">");
+ let mut shelves=Vec::new();
  for lane in [Lane::News,Lane::Gems,Lane::Revival] {
   let s=scan(lane,now,live,&old,&mut next);
   let html=static_shell(s.title,s.criteria,&block(&s,now));
@@ -139,10 +140,11 @@ pub fn publish(root:&Path,now:DateTime<Utc>,live:bool)->Result<String,Box<dyn st
   save(root,&format!("data/{}.json",s.slug),&serde_json::to_string_pretty(&json!({"refreshed_at":now,"cadence":"hourly scheduled, not streaming","source":"GitHub public metadata","shelf":s}))?)?;
   let label=if s.succeeded==0{"Source unavailable".into()}else{format!("{} verified",s.rows.len())};
   let _=write!(ticker,"<a href=\"{BASE}/{}/\"><span>{}</span><strong>{}</strong></a>",s.slug,s.title,label);
+  shelves.push(s);
  }
  ticker.push_str("</section>");
  if live&&!next.is_empty(){fs::create_dir_all(".repopulso-state")?;fs::write(CACHE,serde_json::to_string(&next)?)?;}
- Ok(ticker)
+ unified(root,now,&ticker,&shelves,daily,rising,hall)
 }
 #[cfg(test)]mod tests{
  use super::*;
@@ -164,4 +166,67 @@ pub fn publish(root:&Path,now:DateTime<Utc>,live:bool)->Result<String,Box<dyn st
   r.repo.license=Some("MIT".into());r.repo.stars=99;let push=Some(date("2026-12-21T17:00:00Z"));
   assert!(within(Lane::Gems,&r,push,now));r.repo.stars=100;assert!(!within(Lane::Gems,&r,push,now));
  }
+}
+
+const LABELS:[(u32,&str);6]=[(1,"Recent activity"),(2,"Hidden gem"),(4,"Revival candidate"),(8,"New today"),(16,"Rising star"),(32,"Hall of Fame")];
+
+#[derive(Clone,Serialize)]
+struct Unified<'a> {
+    repo: &'a repopulso::Repo,
+    marks:u32,
+    checked:Option<&'a Card>,
+    pushed:Option<&'a str>,
+}
+fn put<'a>(rows:&mut BTreeMap<String,Unified<'a>>,r:&'a repopulso::Repo,flag:u32,x:Option<&'a Card>,pushed:Option<&'a str>) {
+ let key=format!("{}:{}",r.host,r.name).to_ascii_lowercase();
+ let row=rows.entry(key).or_insert(Unified{repo:r,marks:0,checked:None,pushed});
+ row.marks|=flag;
+ if let Some(c)=x {row.repo=r;row.checked=Some(c);row.pushed=pushed;}
+}
+fn own_caution(m:&Unified)->String{
+ if let Some(c)=m.checked{return c.reason.clone()}
+ if m.marks&8!=0{"Found in the daily sample. Start by reviewing the README and confirming what is usable today.".into()}
+ else if m.marks&16!=0{"A young repository with substantial lifetime stars. Review recent changes rather than assuming continued growth.".into()}
+ else{"An established project in the editorial shortlist. Compare current documentation with your requirements.".into()}
+}
+fn unified(root:&Path,now:DateTime<Utc>,ticker:&str,shelves:&[Shelf],daily:&[repopulso::Repo],rising:&[Ranked],hall:&[Ranked])->Result<String,Box<dyn std::error::Error>> {
+ let mut map=BTreeMap::new();
+ for t in daily{put(&mut map,t,8,None,None);}
+ for r in rising{put(&mut map,&r.repo,16,None,r.last_push.as_deref())}
+ for r in hall{put(&mut map,&r.repo,32,None,r.last_push.as_deref())}
+ for (s,flag) in shelves.iter().zip([1,2,4]){
+   for c in &s.rows{put(&mut map,&c.repo.repo,flag,Some(c),c.repo.last_push.as_deref())}
+ }
+ let mut rows=map.into_values().collect::<Vec<_>>();
+ rows.sort_by(|a,b|b.marks.count_ones().cmp(&a.marks.count_ones()).then_with(||b.checked.is_some().cmp(&a.checked.is_some())).then_with(||b.checked.and_then(|c|c.delta_stars).cmp(&a.checked.and_then(|c|c.delta_stars))).then_with(||repopulso::total(b.repo).cmp(&repopulso::total(a.repo))).then_with(||a.repo.name.cmp(&b.repo.name)));
+ let mut h=String::new();
+ h.push_str(ticker);
+ let _=write!(h,"<section class=\"unified-head\" id=\"discover\"><div><p class=\"eyebrow\">SIGNALS / ONE BOARD</p><h2>Discovery terminal</h2><p><time datetime=\"{}\">{} UTC</time> · {} distinct repositories · rebuilt hourly, not streamed.</p></div><a href=\"{BASE}/data/discovery.json\">Data snapshot ↗</a></section>",now.to_rfc3339(),now.format("%Y-%m-%d %H:%M"),rows.len());
+ h.push_str(r#"<form id="desk-filters"><fieldset class="unified-filters" disabled><legend>Filter this snapshot</legend><label>Search repositories<input type="search" id="desk-query" placeholder="e.g. Rust, automation, MIT" maxlength="120" autocomplete="off"></label><label>Signal<select id="desk-signal"><option value="0">All signals</option>"#);
+ for (k,title) in LABELS{let _=write!(h,"<option value=\"{k}\">{title}</option>");}
+ h.push_str(r#"</select></label><label>License<select id="desk-license"><option value="0">All licenses</option><option value="1">Permissive</option><option value="2">Not verified</option><option value="3">Needs review</option></select></label><label>Sort by<select id="desk-order"><option value="editorial">Discovery order</option><option value="star">Lifetime stars</option><option value="movement">Observed star gain</option><option value="latest">Last push</option></select></label><button type="reset">Reset</button></fieldset><p id="desk-hint">Loading browser search. The full snapshot is readable below.</p><noscript><p>Search requires WebAssembly. All snapshot cards are available below.</p></noscript></form><p id="desk-count" role="status">"#);
+ let _=write!(h,"{} repositories</p><p class=\"empty\" id=\"desk-empty\" hidden>No repositories match these filters.</p><section class=\"cards unified-results\" aria-label=\"Repository results\">",rows.len());
+ for m in &rows{
+   let r=m.repo;
+   let (state,label,caution)=license(r.license.as_deref());
+   let cls=match state{"permissive"=>1,"unknown"=>2,_=>3};
+   let index=format!("{} {} {} {} {}",r.name,r.description,r.features.join(" "),r.license.as_deref().unwrap_or("unverified license"),r.host);
+   let movement=m.checked.and_then(|c|c.delta_stars.zip(c.elapsed_minutes));
+   let time=m.checked.and_then(|c|c.last_push).map(|d|d.timestamp()).or_else(||m.pushed.and_then(|x|NaiveDate::parse_from_str(x,"%Y-%m-%d").ok()?.and_hms_opt(0,0,0).map(|x|x.and_utc().timestamp())));
+   let clamp=|n:i64|n.clamp(i32::MIN as i64+1,i32::MAX as i64) as i32;
+   let mv=movement.map(|x|format!("{:+} in {} min",x.0,x.1)).unwrap_or_else(||"—".into());
+   let evidence=m.checked.map(|c|c.evidence).unwrap_or("Public repository metadata or editorial snapshot, not a live audit.");
+   let mut badges=String::new();
+   for (k,t) in LABELS{if m.marks&k!=0{let _=write!(badges,"<span>{t}</span>");}}
+   let _=write!(h,r#"<article data-index="{}" data-marks="{}" data-license="{cls}" data-star="{}" data-movement="{}" data-latest="{}"><div class="tags">{badges}</div><div class="card-title"><h3><a href="{}">{}</a></h3><span class="score" title="Discovery score">{}/10</span></div><p>{}</p><dl class="desk-stats"><div><dt>Lifetime stars</dt><dd>{}</dd></div><div><dt>Measured movement</dt><dd>{}</dd></div><div><dt>Last push (UTC)</dt><dd>{}</dd></div></dl><div class="use"><b>What to review first</b><p>{}</p></div><details><summary>{}</summary><p>{}</p><p>{}</p></details><div class="actions"><a href="{}">Open repository ↗</a></div></article>"#,
+     esc(&index),m.marks,r.stars.min(i32::MAX as u64),movement.map(|n|clamp(n.0)).unwrap_or(i32::MIN),time.map(clamp).unwrap_or(i32::MIN),
+     esc(&r.url),esc(&r.name),repopulso::total(r),esc(&r.description),rank::stars(r.stars),esc(&mv),esc(m.pushed.unwrap_or("Not verified")),esc(&own_caution(m)),esc(label),esc(caution),esc(evidence),esc(&r.url));
+ }
+ h.push_str("</section>");
+ h.push_str(r#"<section class="compare"><h2>Read the signals, not just the stars</h2><p>Deduplicated by repository. Lifetime stars are popularity, a push is not a release, and an inactive repository may still be maintained. Measured movement appears only after two valid observations. Explore each feed for its coverage and criteria.</p><div class="pair-links"><a href="/repopulso/daily/">Daily edition</a><a href="/repopulso/rising/">Rising Stars</a><a href="/repopulso/weekly/">Best of the Week</a><a href="/repopulso/hall-of-fame/">Hall of Fame</a><a href="/repopulso/feed.xml">RSS ↗</a></div></section><section class="subscribe"><p class="eyebrow">NEWSLETTER / COMING SOON</p><h2>Get the daily newsletter</h2><p>Any email provider will be supported. We are not collecting email addresses yet.</p><div class="newsletter"><label for="coming-email">Your email address</label><div><input id="coming-email" type="email" placeholder="you@example.com" disabled><button type="button" disabled>Subscribe</button></div></div><a class="cta" href="/repopulso/feed.xml">Follow via RSS ↗</a></section>"#);
+ let html=static_shell("The open-source discovery terminal","Scan new activity, under-the-radar tools and projects that deserve a second look. One searchable snapshot, with the reason behind every listing.",&h)
+     .replace("</body>","<script type=\"module\" src=\"/repopulso/search.js\"></script></body>");
+ save(root,"data/discovery.json",&serde_json::to_string_pretty(&json!({"refreshed_at":now,"cadence":"hourly scheduled","source":"Public repository metadata","signals":LABELS,"repositories":rows}))?)?;
+ save(root,"search.js",include_str!("../../../ui/search.js"))?;
+ Ok(html)
 }
