@@ -46,3 +46,7 @@ Watch surfaces dormant permissively licensed projects that may merit maintenance
 are bounded and shortlisted repositories are checked individually. Hourly star changes are
 calculated only against a previous observation 20–180 minutes old; no history is guessed.
 Fork and issue counts are context, not assertions of demand or maintainer intent.
+
+The homepage is a unified discovery terminal. Text search, signal and license filters,
+and sorting run locally in Rust/WebAssembly with a small DOM adapter. The daily view is
+at /daily/ and a deduplicated client-independent snapshot is at /data/discovery.json.
