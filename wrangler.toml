@@ -1,0 +1,7 @@
+name = "repopulso"
+main = "build/index.js"
+compatibility_date = "2026-12-20"
+[build]
+command = "worker-build --release"
+[triggers]
+crons = ["0 12 * * *"]
