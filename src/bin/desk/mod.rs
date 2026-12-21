@@ -229,12 +229,25 @@ fn unified(root:&Path,now:DateTime<Utc>,ticker:&str,shelves:&[Shelf],daily:&[rep
  }
  h.push_str("</section>");
  h.push_str(r#"<section class="compare"><h2>Read the signals, not just the stars</h2><p>Deduplicated by repository. Lifetime stars are popularity, a push is not a release, and an inactive repository may still be maintained. Measured movement appears only after two valid observations. Explore each feed for its coverage and criteria.</p><div class="pair-links"><a href="/repopulso/daily/">Daily edition</a><a href="/repopulso/rising/">Rising Stars</a><a href="/repopulso/weekly/">Best of the Week</a><a href="/repopulso/hall-of-fame/">Hall of Fame</a><a href="/repopulso/feed.xml">RSS ↗</a></div></section><section class="subscribe"><p class="eyebrow">NEWSLETTER / COMING SOON</p><h2>Get the daily newsletter</h2><p>Any email provider will be supported. We are not collecting email addresses yet.</p><div class="newsletter"><label for="coming-email">Your email address</label><div><input id="coming-email" type="email" placeholder="you@example.com" disabled><button type="button" disabled>Subscribe</button></div></div><a class="cta" href="/repopulso/feed.xml">Follow via RSS ↗</a></section>"#);
+ let js=include_str!("../../../ui/search.js");
+ let css=include_str!("../../style.css");
+ let asset_name=|stem:&str,extension:&str,body:&str| {
+   use std::hash::{Hash,Hasher};
+   let mut h=std::collections::hash_map::DefaultHasher::new();
+   body.hash(&mut h);
+   format!("{stem}-{:016x}.{extension}",h.finish())
+ };
+ let script=asset_name("desk","js",js);
+ let style=asset_name("desk","css",css);
  let html=static_shell("RepoPulso","", &h)
      .replace("<section class=\"ranking-hero\"><p class=\"eyebrow\">REPOPULSO / GITHUB PAGES</p><h1>RepoPulso</h1><p></p></section>","")
      .replace("<title>RepoPulso · RepoPulso</title>","<title>RepoPulso · Open-source discovery desk</title><meta name=\"description\" content=\"An hourly GitHub radar for recent activity, hidden gems and older projects worth revisiting.\"><meta name=\"robots\" content=\"index,follow\"><link rel=\"canonical\" href=\"https://alicelabs-llc.github.io/repopulso/\"><link rel=\"alternate\" type=\"application/json\" href=\"/repopulso/data/discovery.json\"><link rel=\"alternate\" type=\"application/rss+xml\" href=\"/repopulso/feed.xml\">")
      .replace("<main id=\"content\">","<main id=\"content\" class=\"utility-desk\">")
-     .replace("</body>","<script type=\"module\" src=\"/repopulso/search.js\"></script></body>");
+     .replace("/repopulso/style.css",&format!("{BASE}/{style}"))
+     .replace("</body>",&format!("<script type=\"module\" src=\"{BASE}/{script}\"></script></body>"));
  save(root,"data/discovery.json",&serde_json::to_string_pretty(&json!({"refreshed_at":now,"cadence":"hourly scheduled","source":"Public repository metadata","signals":LABELS,"repositories":rows}))?)?;
- save(root,"search.js",include_str!("../../../ui/search.js"))?;
+ save(root,"search.js",js)?;
+ save(root,&script,js)?;
+ save(root,&style,css)?;
  Ok(html)
 }
