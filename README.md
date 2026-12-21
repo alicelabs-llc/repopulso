@@ -1,84 +1,38 @@
 # RepoPulso
 
-[Open the live radar](https://alicelabs-llc.github.io/repopulso/) · [Data for agents](https://alicelabs-llc.github.io/repopulso/llms.txt) · [RSS](https://alicelabs-llc.github.io/repopulso/feed.xml)
+An independent radar for public GitHub repositories. Find recent releases and activity, active small projects, and older tools worth a maintenance review. Use the evidence and reported license to decide what to try. No GitHub login is required.
 
-Find practical GitHub repositories before they become obvious. Filter recent activity, small active tools
-and older projects worth a maintenance review. Open evidence, save useful finds locally, compare two
-listings or share a repository without an account. Hourly refreshes separate measured movement from
-lifetime stars; no star counts are estimated.
+**[Open RepoPulso](https://alicelabs-llc.github.io/repopulso/)** ·
+[Connect an agent](https://alicelabs-llc.github.io/repopulso/agents/) ·
+[RSS](https://alicelabs-llc.github.io/repopulso/feed.xml)
 
-If RepoPulso helps you find something useful, a GitHub star is welcome.
+| Feature | Use it for |
+| --- | --- |
+| [Discovery dashboard](https://alicelabs-llc.github.io/repopulso/) | Search, filter by signal or license, save locally, or share a comparison. |
+| [Momentum](https://alicelabs-llc.github.io/repopulso/momentum/) | Look at measured star changes and the underlying observation times. Missing baselines are not estimated. |
+| [Topics](https://alicelabs-llc.github.io/repopulso/topics/) | Browse by what projects help you do. |
+| [Community](https://alicelabs-llc.github.io/repopulso/community/) | Review firsthand feedback: what worked and what needs improvement. Written reviews are moderated; votes are not verified purchases. |
+| [Submit a repository](https://alicelabs-llc.github.io/repopulso/submit/) | Request free editorial review. Sponsored placements are labeled and separate; the credits page is a preview, not a checkout. |
 
-English-language public repository radar. Toda la lógica del producto es Rust; HTML y CSS no contienen JavaScript propio. Cloudflare ejecuta el artefacto WASM mediante el adaptador generado por worker-rs. D1 guarda las ediciones; seguimiento local mediante cookie.
+The site is in English and refreshes approximately hourly. GitHub can delay scheduled builds. Coverage is limited to a public sample; RepoPulso does not install or execute listed repositories. A listing is not a security review or permission to reuse code.
 
-- /api/edition?dia=AAAA-MM-DD: edición JSON (zona Quito).
-- /feed.xml: RSS; no recolecta correos.
-- /?repo=https://github.com/org/repo#comparar: comparación temática de solo lectura.
-- /healthz: salud del proceso.
-- GitHub, GitLab y Codeberg se consultan con APIs públicas y límites de muestra; el estado de cada fuente queda visible. Los lanzamientos se limitan a tres proyectos seleccionados. Un resultado vacío no equivale a cobertura completa.
-- No ejecuta código externo. Un puntaje alto no es aprobación de seguridad, legal o de integración.
+## Agents and data
 
-Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilación: `worker-build --release --no-opt`. Configurar D1 y aplicar `drizzle/0000_editions.sql` con el proveedor de despliegue. En entornos sin Cron nativo, una tarea diaria puede solicitar la edición cerrada mediante /api/edition?dia=... para actualizarla.
+- **MCP Streamable HTTP**: `https://repopulso-mcp.eddyflores100.workers.dev/mcp` (read-only, no key).
+- **Local stdio**: `cargo run --locked --bin repomcp`. Pass `-- pages-dist/data/discovery.json` to use a fixture offline.
+- **Data**: [Discovery JSON](https://alicelabs-llc.github.io/repopulso/data/discovery.json) · [Observed history JSON](https://alicelabs-llc.github.io/repopulso/data/momentum.json).
 
-### Ranking views
-- `/weekly`: rolling seven-day discovery shortlist, sortable by lifetime stars, observed gains, creation date, age, or discovery score.
-- `/hall-of-fame`: curated established repositories. Release and activity dates are not interchangeable.
-- `/api/rankings?scope=hall`: ranking JSON. Growth is null until comparable daily observations exist.
-- The public interface is in English. Source descriptions may use their original language. The newsletter is not yet collecting subscriptions.
+## Build and verify
 
-`/compare?a=PUBLIC_REPO_URL&b=PUBLIC_REPO_URL` shows public repository metadata side by side, with unique and shared topics and a license-review gate. It excludes self-comparisons and does not infer compatibility or fetch source code.
+```sh
+cargo test --locked
+REPOPULSO_OFFLINE=1 cargo run --locked --bin pages -- pages-dist
+rustup target add wasm32-unknown-unknown
+rustc --edition 2024 --crate-type=cdylib --target wasm32-unknown-unknown -C opt-level=s ui/search.rs -o pages-dist/search.wasm
+```
 
-### Agent access
+GitHub Actions builds the static public site from Rust. Browser adapters handle interaction and send optional community feedback to a separate service; the website does not process payments. For the hosted MCP adapter, compile `repomcp` for Wasm and deploy it with `deploy/mcp/worker.mjs` and `fallback.txt`, a dated public data snapshot labeled as fallback. [Community deployment notes](deploy/community/README.md).
 
-Connect a Streamable HTTP MCP client to https://repopulso.tiledbuffalo13.chatgpt.site/api/mcp.
-See /agents and /.well-known/mcp.json for the read-only tool manifest. Agents can read
-daily editions, compare public repositories and find first-party AliceLabs projects.
-The first-party /projects page is separate from editorial rankings. Stars are optional
-manual actions on GitHub. The radar does not install or run any repositories.
+[Privacy](https://alicelabs-llc.github.io/repopulso/privacy/) · [Terms](https://alicelabs-llc.github.io/repopulso/terms/)
 
-### Privacy and footer
-All public HTML views share the AliceLabs LLC footer. Public policies are at
-/privacy and /terms. The optional watchlist stores identifiers in a first-party
-cookie; /privacy provides a same-origin control to clear it. Newsletter inputs
-remain disabled and do not collect email addresses.
-
-### GitHub Pages
-The Pages workflow publishes a static site generated by Rust and refreshes it hourly at minute :20 (GitHub may delay scheduled jobs).
-Run cargo run --locked --bin pages -- pages-dist to build it locally. The new Rising Stars
-view uses repositories created within 30 Quito calendar dates and at least 100 lifetime stars.
-The Pages version provides a static comparison example, RSS and JSON; it does not rely on
-a hosted application backend, run MCP requests or accept newsletter addresses.
-
-### Discovery desk
-Market Pulse checks recent pushes, Hidden Gems finds active small repositories, and Revival
-Watch surfaces dormant permissively licensed projects that may merit maintenance. The samples
-are bounded and shortlisted repositories are checked individually. Hourly star changes are
-calculated only against a previous observation 20–180 minutes old; no history is guessed.
-Fork and issue counts are context, not assertions of demand or maintainer intent.
-
-The homepage is a unified discovery terminal. Text search, signal and license filters,
-and sorting run locally in Rust/WebAssembly with a small DOM adapter. The daily view is
-at /daily/ and a deduplicated client-independent snapshot is at /data/discovery.json.
-
-## Connect to RepoPulso over MCP
-
-- Streamable HTTP: `https://repopulso-mcp.eddyflores100.workers.dev/mcp`
-- [Setup and tools](https://alicelabs-llc.github.io/repopulso/agents/)
-- Local stdio without an account: `cargo run --locked --bin repomcp`
-- Optional offline fixture: `cargo run --locked --bin repomcp -- pages-dist/data/discovery.json`
-
-The remote Worker is an HTTP adapter for the same Rust MCP executable compiled with
-`cargo build --locked --release --bin repomcp --target wasm32-unknown-unknown`.
-Deploy `deploy/mcp/worker.mjs` and the compiled `repomcp.wasm` together with a text module called `fallback.txt`: a verified copy of the public discovery JSON with `source_status` set to `bundled snapshot; upstream unavailable`. Never reset the snapshot timestamp.
-The only upstream is the public, bounded Pages discovery snapshot. The Worker
-accepts JSON-RPC POSTs and does not implement an SSE listening stream or any write
-operation. Keep the Rust/Wasm and Worker together when deploying changes.
-
-## Sponsored placements
-
-[Public sponsored slots](https://alicelabs-llc.github.io/repopulso/sponsored/) are
-separate from discovery and MCP results. [Reservation requests](https://alicelabs-llc.github.io/repopulso/promote/)
-open the visitor's email client. This repository does not collect payments or
-distribute paid stars. Only add an entry to `src/bin/desk/sponsors.json` after
-verifying the public repository, authority and confirmed booking. Never commit
-contact details or payment records.
+Created by AliceLabs LLC.

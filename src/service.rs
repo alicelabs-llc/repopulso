@@ -190,11 +190,7 @@ async fn comparison(raw:&str,e:&Edition)->Comparison{
    base=v["items"].as_array().into_iter().flatten().filter_map(|v|map_repo(v,&f,&e.date)).find(|r|r.name.eq_ignore_ascii_case(&n));
   }
  }
- let core= f=="GitHub" && n.eq_ignore_ascii_case("eddyflores100-lang/alicelabs-core");
- if base.is_none()&&core{
-  base=Some(Repo{name:"eddyflores100-lang/alicelabs-core".into(),host:"GitHub".into(),url:"https://github.com/eddyflores100-lang/alicelabs-core".into(),published:"2026-11-12".into(),kind:"reference".into(),description:"Multi-project AI IDE for web and Android, with change review and tool approvals.".into(),license:Some("MIT".into()),stars:0,features:vec!["Agents".into(),"Development".into(),"Governance".into()],evidence:"Metadata and license verified on December 21, 2026; retained as a fallback when the API is unavailable.".into(),practical:String::new(),reviewed:true});
- }
- let notice=if base.is_some(){if core{"Topic comparison from public AliceLabs Core metadata. No account was connected."}else{"Topic comparison from public descriptions and tags. No account was connected."}}else{"Public repository metadata could not be verified. The repository may be private, missing, or temporarily unavailable."}.into();
+ let notice=if base.is_some(){"Topic comparison from public descriptions and tags. No account was connected."}else{"Public repository metadata could not be verified. The repository may be private, missing, or temporarily unavailable."}.into();
  Comparison{input,base,notice}
 }
 async fn pair_facts(input:&str,e:&Edition)->Option<crate::compare::Facts>{
@@ -244,7 +240,6 @@ async fn mcp_call(env:&Env,d:NaiveDate,tool:&str,a:&Value)->Option<(Value,bool)>
   let (n,shared,aa)=match_score(&x.repo,&y.repo);let (_,_,bb)=match_score(&y.repo,&x.repo);
   Some((json!({"a":facts_json(&x),"b":facts_json(&y),"topic_overlap_percent":n,"shared_topics":shared,"only_a":aa,"only_b":bb,"license_review":crate::compare::evaluate_gate(&x.repo,&y.repo),"scope":"Public topics only. Does not establish code similarity or compatibility."}),false))
  }
- "alice_labs_projects"=>Some((agents::projects(),false)),
  _=>None
  }
 }
@@ -303,8 +298,6 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
    "/privacy"=>return txt(crate::legal::privacy(),"text/html; charset=utf-8"),
    "/terms"=>return txt(crate::legal::terms(),"text/html; charset=utf-8"),
    "/agents"=>return txt(agents::guide(&origin),"text/html; charset=utf-8"),
-   "/projects"=>return txt(agents::portfolio(),"text/html; charset=utf-8"),
-   "/api/projects"=>return json_response(agents::projects()),
    "/.well-known/mcp.json"=>return json_response(agents::manifest(&origin)),
    "/llms.txt"=>return txt(format!("# RepoPulso
 Public repository discovery, built by AliceLabs LLC.
@@ -312,7 +305,6 @@ Public repository discovery, built by AliceLabs LLC.
 - Agent guide: {origin}/agents
 - Machine-readable manifest: {origin}/.well-known/mcp.json
 - Independent daily edition: {origin}/api/edition
-- Labeled first-party projects: {origin}/api/projects
 MCP access is read-only. RepoPulso does not install software or grant GitHub stars.
 "),"text/plain; charset=utf-8"),
    _=>{}

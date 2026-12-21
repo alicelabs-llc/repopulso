@@ -48,11 +48,11 @@ pub fn rss(e:&Edition,origin:&str)->String{
 
 pub fn nav(current:&str)->String {
  let mut s=String::from(r##"<a class="skip" href="#content">Skip to content</a><header><nav aria-label="Main navigation"><a href="/" class="brand" aria-label="RepoPulso home"><i aria-hidden="true">◉</i> repo<span>pulso</span></a><div class="nav-links">"##);
- for (href,path,label) in [("/","/","Daily"),("/weekly","/weekly","Weekly"),("/hall-of-fame","/hall-of-fame","Hall of Fame"),("/compare","/compare","Compare"),("/agents","/agents","Agents"),("/projects","/projects","Projects"),("/?guardados=1","/watchlist","Watchlist")] {
+ for (href,path,label) in [("/","/","Daily"),("/weekly","/weekly","Weekly"),("/hall-of-fame","/hall-of-fame","Hall of Fame"),("/compare","/compare","Compare"),("/agents","/agents","Agents"),("/?guardados=1","/watchlist","Watchlist")] {
   let _=write!(s,"<a href=\"{href}\"{}>{label}</a>",if current==path{" aria-current=\"page\""}else{""});
  }
  s.push_str("</div></nav></header>");s
 }
 pub fn footer()->&'static str{
- r#"<footer class="site-footer"><div class="footer-company"><strong>RepoPulso</strong><span>A product of <a href="https://www.alicelabs.site/">AliceLabs LLC</a> · © 2026 AliceLabs LLC</span></div><div class="footer-links" aria-label="Policy and contact links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="mailto:contacto@alicelabs.site">Contact</a><a href="/feed.xml">RSS feed ↗</a></div></footer>"#
+ r#"<footer class="site-footer"><div class="footer-company"><strong>RepoPulso</strong><span>Created by AliceLabs LLC · © 2026</span></div><div class="footer-links" aria-label="Policy and contact links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="mailto:contacto@alicelabs.site">Contact</a><a href="/feed.xml">RSS feed ↗</a></div></footer>"#
 }

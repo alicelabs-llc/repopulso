@@ -16,8 +16,8 @@ fn repo_card(h:&mut String,f:&Facts,short:&str) {
 }
 pub fn page(a:&str,b:&str,f:Option<&Facts>,g:Option<&Facts>)->String{
  let mut h=format!(r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Compare repositories · RepoPulso</title><link rel="stylesheet" href="/style.css"></head><body>{}<main id="content"><section id="compare" class="ranking-hero"><p class="eyebrow">DECISION GUIDE · PUBLIC METADATA</p><h1>Compare repositories</h1><p>Put two public repositories side by side. See where they overlap, which topics each adds, what is verified, and what needs a license review.</p></section><form method="get" action="/compare" class="pair-form"><label>Repository A<input name="a" type="url" maxlength="270" required placeholder="https://github.com/owner/project" value="{}"></label><label>Repository B<input name="b" type="url" maxlength="270" required placeholder="https://gitlab.com/owner/project" value="{}"></label><button class="cta">Compare</button></form>"##,crate::view::nav("/compare"),esc(a),esc(b));
- let example=pair_href("https://github.com/eddyflores100-lang/alicelabs-core","https://github.com/Daniel-Ve/cadenca");
- let _=write!(h,"<p class=\"pair-example\"><a href=\"{}\">Try AliceLabs Core vs. Cadenca ↗</a> · No account required; no repository URL is saved to a profile.</p>",esc(&example));
+ let example=pair_href("https://github.com/Daniel-Ve/cadenca","https://github.com/hasura/gitkube");
+ let _=write!(h,"<p class=\"pair-example\"><a href=\"{}\">Try Cadenca vs. Gitkube ↗</a> · No account required; no repository URL is saved to a profile.</p>",esc(&example));
  if a.is_empty()||b.is_empty(){h.push_str("<div class=\"flag\">Paste two direct public GitHub, GitLab, or Codeberg URLs. Private repositories, credentials, and branch URLs are not accepted.</div>");}
  else if let (Some(x),Some(y))=(f,g){
   if same(&x.repo,&y.repo){h.push_str("<div class=\"flag\" role=\"status\">These links point to the same repository. Choose two different projects.</div>");}

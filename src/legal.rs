@@ -5,7 +5,7 @@ pub const COMPANY_URL: &str = "https://www.alicelabs.site/";
 pub const CONTACT: &str = "contacto@alicelabs.site";
 
 fn page(path: &str, title: &str, intro: &str, body: &str) -> String {
- format!(r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · RepoPulso</title><link rel="stylesheet" href="/style.css"></head><body>{}<main id="content"><section class="ranking-hero"><p class="eyebrow">REPOPULSO / ALICE LABS</p><h1>{title}</h1><p>{intro}</p></section><div class="legal-copy">{body}</div></main>{}</body></html>"#, nav(path), footer())
+ format!(r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · RepoPulso</title><link rel="stylesheet" href="/style.css"></head><body>{}<main id="content"><section class="ranking-hero"><p class="eyebrow">REPOPULSO / LEGAL</p><h1>{title}</h1><p>{intro}</p></section><div class="legal-copy">{body}</div></main>{}</body></html>"#, nav(path), footer())
 }
 pub fn privacy() -> String {
  page("/privacy","Privacy policy","How RepoPulso handles information. Updated December 21, 2026.",&format!(r#"

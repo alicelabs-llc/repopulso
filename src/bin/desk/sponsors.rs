@@ -188,7 +188,7 @@ pub(crate) fn promote() -> String {
         h.push_str("</tr>");
     }
     h.push_str("</tbody></table></div></section>");
-    let _ = write!(h, r#"<div class="rp-feature"><h3>How reservations work</h3><ol><li>Email a public GitHub, GitLab or Codeberg URL, your preferred dates, and a short project summary.</li><li>AliceLabs verifies the repository and availability. For the pilot, there is no online purchase or self-serve redemption.</li><li>Reviewed placements appear with the Sponsored label and expire after the agreed period.</li></ol><p>This page takes no payments. See <a href="{BASE}/privacy/">privacy</a>, <a href="{BASE}/terms/">terms</a> or <a href="{BASE}/sponsored/">current placements</a>.</p></div></section>"#);
+    let _ = write!(h, r#"<div class="rp-feature"><h3>How reservations work</h3><ol><li>Email a public GitHub, GitLab or Codeberg URL, your preferred dates, and a short project summary.</li><li>RepoPulso verifies the repository and availability. For the pilot, there is no online purchase or self-serve redemption.</li><li>Reviewed placements appear with the Sponsored label and expire after the agreed period.</li></ol><p>This page takes no payments. See <a href="{BASE}/privacy/">privacy</a>, <a href="{BASE}/terms/">terms</a> or <a href="{BASE}/sponsored/">current placements</a>.</p></div></section>"#);
     h
 }
 

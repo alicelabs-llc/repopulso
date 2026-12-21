@@ -8,7 +8,7 @@ const GROUPS: &[(&str, &[(&str, &str, &str)])] = &[
  ("Workspace", &[("?view=saved", "Saved Repositories", "bookmark"), ("?view=compare", "Compare Repositories", "compare")]),
  ("Community", &[("community/", "Votes & Reviews", "star")]),
  ("Promotions", &[("sponsored/", "Sponsored Spotlight", "star"), ("promote/", "Promote Your Repo", "trend")]),
- ("Resources", &[("agents/", "Connect an Agent", "code"), ("projects/", "AliceLabs Projects", "folder"), ("submit/", "Submit a Repo", "arrow")]),
+ ("Resources", &[("agents/", "Connect an Agent", "code"), ("submit/", "Submit a Repo", "arrow")]),
 ];
 
 fn icon(name: &str) -> String {
@@ -46,7 +46,7 @@ pub(crate) fn workspace(path: &str, html: &str) -> String {
  let navigation=menu(path);
  let brand=format!(r#"<a class="rp-brand" href="{PREFIX}/" aria-label="RepoPulso home"><span class="rp-logo">{}</span><span>RepoPulso<small>OPEN SOURCE RADAR</small></span></a>"#,icon("pulse"));
  let mut out=html[..i].to_owned();
- let _=write!(out,r##"<body class="rp-app"><a class="skip" href="#content">Skip to content</a><div class="rp-layout" data-rp-layout="workspace"><aside class="rp-sidebar">{brand}{navigation}<div class="rp-side-foot"><a href="https://www.alicelabs.site/">AliceLabs LLC {}</a></div></aside><div class="rp-workspace"><header class="rp-topbar"><details class="rp-mobile"><summary>{}<span>Menu</span></summary><div class="rp-mobile-panel">{navigation}</div></details><span class="rp-crumb">RepoPulso <span aria-hidden="true">/</span> <strong data-rp-current>{}</strong></span><div class="rp-links"><a href="{PREFIX}/feed.xml">RSS</a><a href="https://github.com/alicelabs-llc/repopulso">{}<span>GitHub</span></a></div></header>"##,icon("arrow"),icon("menu"),esc(label),icon("star"));
+ let _=write!(out,r##"<body class="rp-app"><a class="skip" href="#content">Skip to content</a><div class="rp-layout" data-rp-layout="workspace"><aside class="rp-sidebar">{brand}{navigation}</aside><div class="rp-workspace"><header class="rp-topbar"><details class="rp-mobile"><summary>{}<span>Menu</span></summary><div class="rp-mobile-panel">{navigation}</div></details><span class="rp-crumb">RepoPulso <span aria-hidden="true">/</span> <strong data-rp-current>{}</strong></span><div class="rp-links"><a href="{PREFIX}/feed.xml">RSS</a><a href="https://github.com/alicelabs-llc/repopulso">{}<span>GitHub</span></a></div></header>"##,icon("menu"),esc(label),icon("star"));
  out.push_str(&html[at..].replacen("</body>","</div></div></body>",1));
  out
 }
