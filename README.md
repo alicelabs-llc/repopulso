@@ -21,7 +21,7 @@ Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilaci
 
 ### Agent access
 
-Connect a Streamable HTTP MCP client to https://repopulso.tiledbuffalo13.chatgpt.site/mcp.
+Connect a Streamable HTTP MCP client to https://repopulso.tiledbuffalo13.chatgpt.site/api/mcp.
 See /agents and /.well-known/mcp.json for the read-only tool manifest. Agents can read
 daily editions, compare repositories, and search the live MarketNow catalog. MarketNow
 search does not install, buy, or certify tools. The first-party /projects page is separated

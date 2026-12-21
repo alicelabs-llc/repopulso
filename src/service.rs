@@ -299,7 +299,7 @@ async fn mcp(mut req:Request, env:&Env,d:NaiveDate,origin:&str)->Result<Response
 async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
  let u=req.url()?;let p=u.path();let today=local_day(clock());
  let origin=u.origin().ascii_serialization();
- if p=="/mcp"{return mcp(req,&env,today,&origin).await}
+ if p=="/api/mcp"{return mcp(req,&env,today,&origin).await}
  if req.method()==Method::Get {
   match p {
    "/agents"=>return txt(agents::guide(&origin),"text/html; charset=utf-8"),
@@ -308,7 +308,7 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
    "/.well-known/mcp.json"=>return json_response(agents::manifest(&origin)),
    "/llms.txt"=>return txt(format!("# RepoPulso
 Public repository discovery, built by AliceLabs LLC.
-- MCP (Streamable HTTP): {origin}/mcp
+- MCP (Streamable HTTP): {origin}/api/mcp
 - Agent guide: {origin}/agents
 - Machine-readable manifest: {origin}/.well-known/mcp.json
 - Independent daily edition: {origin}/api/edition
