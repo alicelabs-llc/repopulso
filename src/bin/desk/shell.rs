@@ -6,7 +6,8 @@ const GROUPS: &[(&str, &[(&str, &str, &str)])] = &[
  ("Discover", &[("", "Overview", "grid"), ("pulse/", "Hourly Pulse", "pulse"), ("daily/", "New Today", "sun"), ("rising/", "Rising Stars", "trend"), ("gems/", "Hidden Gems", "diamond"), ("revival/", "Revival Watch", "clock")]),
  ("Rankings", &[("weekly/", "Best of the Week", "bars"), ("hall-of-fame/", "Hall of Fame", "star")]),
  ("Workspace", &[("?view=saved", "Saved Repositories", "bookmark"), ("?view=compare", "Compare Repositories", "compare")]),
- ("Resources", &[("agents/", "Data for Agents", "code"), ("projects/", "AliceLabs Projects", "folder")]),
+ ("Promotions", &[("sponsored/", "Sponsored Spotlight", "star"), ("promote/", "Promote Your Repo", "trend")]),
+ ("Resources", &[("agents/", "Connect an Agent", "code"), ("projects/", "AliceLabs Projects", "folder")]),
 ];
 
 fn icon(name: &str) -> String {

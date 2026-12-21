@@ -48,6 +48,7 @@ if (input) {
       document.querySelector('#workspace-intro').textContent='Your personal shortlist in this browser. No account or sync.';
       document.querySelector('#workspace-results').textContent='Your shortlist';
       document.querySelector('#workspace-metrics').hidden=true;
+      const feature=document.querySelector('#workspace-feature');if(feature)feature.hidden=true;
       document.querySelector('[data-rp-current]').textContent='Saved Repositories';
       for(const a of document.querySelectorAll('[data-workspace="overview"]'))a.removeAttribute('aria-current');
       for(const a of document.querySelectorAll('[data-workspace="saved"]'))a.setAttribute('aria-current','page');
@@ -57,6 +58,7 @@ if (input) {
       document.querySelector('#workspace-intro').textContent='Select two repositories below to compare their public snapshot.';
       document.querySelector('#workspace-results').textContent='Choose repositories';
       document.querySelector('#workspace-metrics').hidden=true;
+      const feature=document.querySelector('#workspace-feature');if(feature)feature.hidden=true;
       document.querySelector('[data-rp-current]').textContent='Compare Repositories';
       for(const a of document.querySelectorAll('[data-workspace="overview"]'))a.removeAttribute('aria-current');
       for(const a of document.querySelectorAll('[data-workspace="compare"]'))a.setAttribute('aria-current','page');

@@ -1,3 +1,4 @@
+pub(super) mod sponsors;
 mod shell;
 pub(super) use shell::workspace;
 use super::{api,extract,save,static_shell,Ranked};
@@ -202,13 +203,20 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
  let mut rows=map.into_values().collect::<Vec<_>>();
  rows.sort_by(|a,b|b.marks.count_ones().cmp(&a.marks.count_ones()).then_with(||b.checked.is_some().cmp(&a.checked.is_some())).then_with(||b.checked.and_then(|c|c.delta_stars).cmp(&a.checked.and_then(|c|c.delta_stars))).then_with(||repopulso::total(b.repo).cmp(&repopulso::total(a.repo))).then_with(||a.repo.name.cmp(&b.repo.name)));
  let mut h=String::new();
- let _=write!(h,r#"<section class="rp-title"><div><p class="eyebrow">DISCOVER / OVERVIEW</p><h1 id="workspace-title">Discovery overview</h1><p id="workspace-intro">Track new repositories, uncover overlooked projects and revisit older code.</p></div><div class="rp-fresh"><span>HOURLY SNAPSHOT</span><time datetime="{}">{} UTC</time></div></section><div id="workspace-metrics" class="rp-metrics">"#,now.to_rfc3339(),now.format("%d %b · %H:%M"));
+ let _=write!(h,r#"<section class="rp-title"><div><p class="eyebrow">THE OPEN-SOURCE WIRE</p><h1 id="workspace-title">Discovery overview</h1><p id="workspace-intro">Hourly GitHub signals. Find what moved, what just arrived, and what deserves a second look.</p></div><div class="rp-fresh"><span>HOURLY SNAPSHOT</span><time datetime="{}">{} UTC</time></div></section><div id="workspace-metrics" class="rp-metrics">"#,now.to_rfc3339(),now.format("%d %b · %H:%M"));
  for (label,route,mask) in [("Hourly pulse","pulse/",1),("New today","daily/",8),("Hidden gems","gems/",2),("Revival watch","revival/",4)] {
    let count=rows.iter().filter(|r|r.marks & mask != 0).count();
    let amount=if count==0 {"—".to_owned()}else{count.to_string()};
    let _=write!(h,r#"<a href="{BASE}/{route}"><span>{label}</span><strong>{amount}</strong><small>Open view ↗</small></a>"#);
  }
- h.push_str(r#"</div><section class="rp-results-head" id="discover"><h2 id="workspace-results">Repository explorer</h2><a href="/repopulso/data/discovery.json">JSON snapshot ↗</a></section>"#);
+ h.push_str("</div>");
+ if let Some(m)=rows.iter().find(|r|r.marks&2!=0).or_else(||rows.iter().find(|r|r.marks&1!=0)){
+   let r=m.repo;
+   let spotlight=if m.marks&2!=0 {"Hidden gem"}else{"Recent activity"};
+   let href=String::from(BASE)+"/?"+&url::form_urlencoded::Serializer::new(String::new()).append_pair("repo",&r.url).finish();
+   let _=write!(h,r#"<section class="rp-feature rp-lead" id="workspace-feature"><div><p class="eyebrow">EDITORIAL SPOTLIGHT · {spotlight}</p><h2><a href="{}">{}</a></h2><p>{}</p></div><a class="cta" href="{}">Read the signal</a></section>"#,esc(&href),esc(&r.name),esc(&r.description),esc(&href));
+ }
+ h.push_str(r#"<section class="rp-results-head" id="discover"><h2 id="workspace-results">Repository explorer</h2><a href="/repopulso/data/discovery.json">JSON snapshot ↗</a></section>"#);
  h.push_str(r#"<form id="desk-filters"><fieldset class="unified-filters" disabled><legend>Filter this snapshot</legend><label>Search repositories<input type="search" id="desk-query" placeholder="e.g. Rust, automation, MIT" maxlength="120" autocomplete="off"></label><label>Signal<select id="desk-signal"><option value="0">All signals</option>"#);
  for (k,title) in LABELS{let _=write!(h,"<option value=\"{k}\">{title}</option>");}
  h.push_str(r#"</select></label><label>License<select id="desk-license"><option value="0">All licenses</option><option value="1">Permissive</option><option value="2">Not verified</option><option value="3">Needs review</option></select></label><label>Sort by<select id="desk-order"><option value="editorial">Discovery order</option><option value="star">Lifetime stars</option><option value="movement">Observed star gain</option><option value="latest">Last push</option></select></label><button type="reset">Reset</button></fieldset><p id="desk-hint">Loading browser search. The full snapshot is readable below.</p><noscript><p>Search requires WebAssembly. All snapshot cards are available below.</p></noscript></form><p id="desk-count" role="status">"#);
@@ -235,7 +243,7 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
  }
  h.push_str(r#"</section><nav class="rp-pagination" hidden aria-label="Result pages"><button id="desk-prev" type="button">Previous</button><span id="desk-page" aria-live="polite"></span><button id="desk-next" type="button">Next</button></nav><details class="rp-about"><summary>How to read this data</summary><p>A push is not a release. Lifetime stars are not momentum. Movement is only shown after two comparable observations. These are sampled repositories, not a full search of GitHub or a license or security audit.</p></details><div class="rp-newsletter"><span>Daily newsletter · coming soon</span><span>No email addresses are collected.</span><a href="/repopulso/feed.xml">Follow via RSS ↗</a></div>"#);
  let js=include_str!("../../../ui/search.js");
- let css=include_str!("../../style.css");
+ let css=super::app_css();
  let asset_name=|stem:&str,extension:&str,body:&str| {
    use std::hash::{Hash,Hasher};
    let mut h=std::collections::hash_map::DefaultHasher::new();
@@ -243,7 +251,7 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
    format!("{stem}-{:016x}.{extension}",h.finish())
  };
  let script=asset_name("desk","js",js);
- let style=asset_name("desk","css",css);
+ let style=asset_name("desk","css",&css);
  let html=static_shell("RepoPulso","", &h)
      .replace("<section class=\"ranking-hero\"><p class=\"eyebrow\">REPOPULSO / GITHUB PAGES</p><h1>RepoPulso</h1><p></p></section>","")
      .replace("<title>RepoPulso · RepoPulso</title>","<title>RepoPulso · Open-source discovery desk</title><meta name=\"description\" content=\"An hourly GitHub radar for recent activity, hidden gems and older projects worth revisiting.\"><meta name=\"robots\" content=\"index,follow\"><link rel=\"canonical\" href=\"https://alicelabs-llc.github.io/repopulso/\"><link rel=\"alternate\" type=\"application/json\" href=\"/repopulso/data/discovery.json\"><link rel=\"alternate\" type=\"application/rss+xml\" href=\"/repopulso/feed.xml\">")
@@ -253,6 +261,6 @@ fn unified(root:&Path,now:DateTime<Utc>,_ticker:&str,shelves:&[Shelf],daily:&[re
  save(root,"data/discovery.json",&serde_json::to_string_pretty(&json!({"refreshed_at":now,"cadence":"hourly scheduled","source":"Public repository metadata","signals":LABELS,"repositories":rows}))?)?;
  save(root,"search.js",js)?;
  save(root,&script,js)?;
- save(root,&style,css)?;
+ save(root,&style,&css)?;
  Ok(html)
 }

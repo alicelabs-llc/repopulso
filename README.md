@@ -59,3 +59,26 @@ Fork and issue counts are context, not assertions of demand or maintainer intent
 The homepage is a unified discovery terminal. Text search, signal and license filters,
 and sorting run locally in Rust/WebAssembly with a small DOM adapter. The daily view is
 at /daily/ and a deduplicated client-independent snapshot is at /data/discovery.json.
+
+## Connect to RepoPulso over MCP
+
+- Streamable HTTP: `https://repopulso-mcp.eddyflores100.workers.dev/mcp`
+- [Setup and tools](https://alicelabs-llc.github.io/repopulso/agents/)
+- Local stdio without an account: `cargo run --locked --bin repomcp`
+- Optional offline fixture: `cargo run --locked --bin repomcp -- pages-dist/data/discovery.json`
+
+The remote Worker is an HTTP adapter for the same Rust MCP executable compiled with
+`cargo build --locked --release --bin repomcp --target wasm32-unknown-unknown`.
+Deploy `deploy/mcp/worker.mjs` and the compiled `repomcp.wasm` as two Worker modules.
+The only upstream is the public, bounded Pages discovery snapshot. The Worker
+accepts JSON-RPC POSTs and does not implement an SSE listening stream or any write
+operation. Keep the Rust/Wasm and Worker together when deploying changes.
+
+## Sponsored placements
+
+[Public sponsored slots](https://alicelabs-llc.github.io/repopulso/sponsored/) are
+separate from discovery and MCP results. [Reservation requests](https://alicelabs-llc.github.io/repopulso/promote/)
+open the visitor's email client. This repository does not collect payments or
+distribute paid stars. Only add an entry to `src/bin/desk/sponsors.json` after
+verifying the public repository, authority and confirmed booking. Never commit
+contact details or payment records.
