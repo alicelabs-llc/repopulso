@@ -1,5 +1,14 @@
 # RepoPulso
 
+[Open the live radar](https://alicelabs-llc.github.io/repopulso/) · [Data for agents](https://alicelabs-llc.github.io/repopulso/llms.txt) · [RSS](https://alicelabs-llc.github.io/repopulso/feed.xml)
+
+Find practical GitHub repositories before they become obvious. Filter recent activity, small active tools
+and older projects worth a maintenance review. Open evidence, save useful finds locally, compare two
+listings or share a repository without an account. Hourly refreshes separate measured movement from
+lifetime stars; no star counts are estimated.
+
+If RepoPulso helps you find something useful, a GitHub star is welcome.
+
 English-language public repository radar. Toda la lógica del producto es Rust; HTML y CSS no contienen JavaScript propio. Cloudflare ejecuta el artefacto WASM mediante el adaptador generado por worker-rs. D1 guarda las ediciones; seguimiento local mediante cookie.
 
 - /api/edition?dia=AAAA-MM-DD: edición JSON (zona Quito).
