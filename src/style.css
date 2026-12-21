@@ -102,3 +102,11 @@ pre{overflow:auto;max-width:100%;padding:12px;background:#27263a;border:1px soli
 @media(max-width:660px){nav,main,footer{padding-inline:15px}nav{display:block;padding-block:11px}.nav-links{margin-top:5px;gap:1px}.nav-links a{font-size:.79rem;padding:6px 7px}.hero{display:block;min-height:315px;margin-top:16px}.radar{position:absolute;width:225px;right:-76px;bottom:-57px;opacity:.5;z-index:0}.strip{gap:5px;margin-bottom:32px}.strip div{padding:8px}.strip strong{font-size:.77rem}.strip small{font-size:.7rem}.title{display:block}.history{flex-wrap:wrap}.history select{width:auto}.cards,.pair-grid,.pair-form{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.cards article,.rank-entry,.pair-card{padding:15px}.rank-entry dl{grid-column:1/-1}.rank-entry{gap:10px}.pair-summary dl,.pair-card dl{grid-template-columns:repeat(2,minmax(0,1fr))}footer{flex-wrap:wrap}footer span{display:block;margin:0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 .site-footer{align-items:flex-start}.footer-company span{display:block;margin:.2em 0 0}.footer-links{display:flex;flex-wrap:wrap;gap:5px 16px;align-items:center}.footer-links a{display:inline-block;padding:3px 0}.legal-copy{max-width:810px;margin:0 0 35px}.legal-copy section{border-bottom:1px solid var(--line);padding:17px 0}.legal-copy h2{font-size:clamp(1.22rem,2.6vw,1.9rem)}.legal-copy p{color:var(--soft)}
+
+.desk-tape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.desk-tape a{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none}
+.desk-tape span,.desk-tape strong{display:block;overflow-wrap:anywhere}.desk-tape strong{color:var(--lime);font:700 .78rem var(--mono)}
+.desk-stats{display:grid;gap:5px;margin:0}
+.desk-stats div{display:flex;justify-content:space-between;gap:8px;background:#252436;border-radius:8px;padding:5px 8px}
+.desk-stats dt{color:var(--mut);font-size:.78rem}.desk-stats dd{margin:0;font-size:.87rem;font-weight:720;text-align:right}
+@media(max-width:480px){.desk-tape{gap:5px}.desk-tape a{padding:7px;font-size:.85rem}.desk-tape strong{font-size:.7rem}}
