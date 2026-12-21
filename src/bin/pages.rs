@@ -1,3 +1,4 @@
+mod desk;
 use chrono::{Days, NaiveDate, Utc};
 use repopulso::{Edition, Repo, Source, clean, esc, feature_set, repo_ref, useful, total, initial, local_day, rank::{self, Ranked},view,compare,agents,legal};
 use serde_json::{Value,json};
@@ -6,7 +7,7 @@ const PREFIX:&str="/repopulso";
 const ORIGIN:&str="https://alicelabs-llc.github.io/repopulso";
 fn api(url:&str)->Option<Value>{
  let mut c=Command::new("curl");
- c.args(["-fsS","--max-time","15","--retry","1","-H","Accept: application/vnd.github+json","-H","User-Agent: RepoPulso-Pages"]);
+ c.args(["-fsS","--connect-timeout","5","--max-time","9","-H","Accept: application/vnd.github+json","-H","User-Agent: RepoPulso-Pages"]);
  if let Ok(token)=std::env::var("GH_TOKEN"){if !token.is_empty(){c.arg("-H").arg(format!("Authorization: Bearer {token}"));}}
  let o=c.arg(url).output().ok()?;
  if !o.status.success(){return None}
@@ -72,7 +73,8 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  if !dok && e.date=="2026-12-21"{e.repos=initial().repos;e.sources[0].status="Using verified edition seed; live source unavailable".into();}
  e.repos.sort_by_key(|r|std::cmp::Reverse((total(r),r.stars)));
  e.sources[0].count=e.repos.iter().filter(|r|r.host=="GitHub").count();
- let h=view::page(&e,&[],Default::default(),None);
+ let tape=desk::publish(root,now,live)?;
+ let h=view::page(&e,&[],Default::default(),None).replace("<section class=\"strip\"", &format!("{tape}<section class=\"strip\""));
  let h=rel(&strip_forms(h)).replace("Save</button>","").replace("No account connection is required. We compare topics, not code or integration compatibility.","This static edition has a worked example in the <a href=\"/repopulso/compare/\">comparison guide</a>.");
  save(root,"index.html",&h)?;
  let wh=rel(&strip_forms(rank::page("weekly",day,&week,"stars",status(wok))));
@@ -87,7 +89,7 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  let starts=initial().repos;
  let cmp=|r:&Repo|compare::Facts{repo:r.clone(),created:None,pushed:None,observed:Some("2026-12-21".into()),source:"Verified public edition snapshot".into()};
  save(root,"compare/index.html",&rel(&strip_forms(compare::page(&starts[0].url,&starts[1].url,Some(&cmp(&starts[0])),Some(&cmp(&starts[1]))))))?;
- save(root,"agents/index.html",&static_shell("Data for agents","This GitHub Pages version offers read-only data files, not a hosted MCP endpoint.",&format!("<div class=\"compare\"><a href=\"{PREFIX}/data/edition.json\">Daily edition JSON</a> · <a href=\"{PREFIX}/data/rising.json\">Rising Stars JSON</a> · <a href=\"{PREFIX}/data/projects.json\">Projects JSON</a></div>")))?;
+ save(root,"agents/index.html",&static_shell("Data for agents","This GitHub Pages version offers read-only data files, not a hosted MCP endpoint.",&format!("<div class=\"compare\"><a href=\"{PREFIX}/data/edition.json\">Daily edition JSON</a> · <a href=\"{PREFIX}/data/pulse.json\">Hourly pulse JSON</a> · <a href=\"{PREFIX}/data/rising.json\">Rising Stars JSON</a> · <a href=\"{PREFIX}/data/projects.json\">Projects JSON</a></div>")))?;
  save(root,"projects/index.html",&rel(&agents::portfolio()))?;
  let privacy=strip_forms(legal::privacy()).replace("Cloudflare-hosted infrastructure","GitHub Pages hosting").replace("GitHub, GitLab and Codeberg","GitHub at build time").replace("If you save a repository, RepoPulso sets a first-party cookie called <code>rp_watch</code>. It stores the identifiers of the repositories you saved in that browser, for up to one year from the last watchlist change. It is used to display your list, not for advertising. You can remove individual entries, clear the list below or clear site cookies in your browser.","This static GitHub Pages site does not set an application watchlist cookie.");
  save(root,"privacy/index.html",&rel(&privacy))?;
