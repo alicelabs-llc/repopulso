@@ -73,10 +73,11 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  if !dok && e.date=="2026-12-21"{e.repos=initial().repos;e.sources[0].status="Using verified edition seed; live source unavailable".into();}
  e.repos.sort_by_key(|r|std::cmp::Reverse((total(r),r.stars)));
  e.sources[0].count=e.repos.iter().filter(|r|r.host=="GitHub").count();
- let tape=desk::publish(root,now,live)?;
- let h=view::page(&e,&[],Default::default(),None).replace("<section class=\"strip\"", &format!("{tape}<section class=\"strip\""));
- let h=rel(&strip_forms(h)).replace("Save</button>","").replace("No account connection is required. We compare topics, not code or integration compatibility.","This static edition has a worked example in the <a href=\"/repopulso/compare/\">comparison guide</a>.");
- save(root,"index.html",&h)?;
+ let home=desk::publish(root,now,live,&e.repos,&rising,&seed.hall)?;
+ save(root,"index.html",&home)?;
+ let h=view::page(&e,&[],Default::default(),None);
+ let h=rel(&strip_forms(h)).replace("No account connection is required. We compare topics, not code or integration compatibility.","This static edition has a worked example in the <a href=\"/repopulso/compare/\">comparison guide</a>.");
+ save(root,"daily/index.html",&h)?;
  let wh=rel(&strip_forms(rank::page("weekly",day,&week,"stars",status(wok))));
  save(root,"weekly/index.html",&wh)?;
  let mut preview=String::from("<section class=\"compare\"><p class=\"eyebrow\">NEW REPOSITORIES / 30 DAYS</p><h2>Rising Stars</h2><p>New projects with at least 100 lifetime stars, shown separately from the established Hall of Fame.</p><ol>");
@@ -91,7 +92,7 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  save(root,"compare/index.html",&rel(&strip_forms(compare::page(&starts[0].url,&starts[1].url,Some(&cmp(&starts[0])),Some(&cmp(&starts[1]))))))?;
  save(root,"agents/index.html",&static_shell("Data for agents","This GitHub Pages version offers read-only data files, not a hosted MCP endpoint.",&format!("<div class=\"compare\"><a href=\"{PREFIX}/data/edition.json\">Daily edition JSON</a> · <a href=\"{PREFIX}/data/pulse.json\">Hourly pulse JSON</a> · <a href=\"{PREFIX}/data/rising.json\">Rising Stars JSON</a> · <a href=\"{PREFIX}/data/projects.json\">Projects JSON</a></div>")))?;
  save(root,"projects/index.html",&rel(&agents::portfolio()))?;
- let privacy=strip_forms(legal::privacy()).replace("Cloudflare-hosted infrastructure","GitHub Pages hosting").replace("GitHub, GitLab and Codeberg","GitHub at build time").replace("If you save a repository, RepoPulso sets a first-party cookie called <code>rp_watch</code>. It stores the identifiers of the repositories you saved in that browser, for up to one year from the last watchlist change. It is used to display your list, not for advertising. You can remove individual entries, clear the list below or clear site cookies in your browser.","This static GitHub Pages site does not set an application watchlist cookie.");
+ let privacy=strip_forms(legal::privacy()).replace("The service processes your request, including search terms and public repository URLs you submit, to return results. Searches and comparisons submitted through web forms may appear in your address bar and browser history. Do not submit secrets or private repository links.","Search and filters on the discovery board are processed locally in your browser and are not sent to RepoPulso. Do not enter secrets or private repository links.").replace("Cloudflare-hosted infrastructure","GitHub Pages hosting").replace("GitHub, GitLab and Codeberg","GitHub at build time").replace("If you save a repository, RepoPulso sets a first-party cookie called <code>rp_watch</code>. It stores the identifiers of the repositories you saved in that browser, for up to one year from the last watchlist change. It is used to display your list, not for advertising. You can remove individual entries, clear the list below or clear site cookies in your browser.","This static GitHub Pages site does not set an application watchlist cookie.");
  save(root,"privacy/index.html",&rel(&privacy))?;
  save(root,"terms/index.html",&rel(&legal::terms().replace("Use the public API and MCP for read-only discovery.","Use public data files for read-only discovery.")))?;
  save(root,"style.css",include_str!("../style.css"))?;
