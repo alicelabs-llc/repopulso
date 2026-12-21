@@ -3,3 +3,5 @@ dist/
 build/
 target/
 *.tar.gz
+
+pages-dist/
