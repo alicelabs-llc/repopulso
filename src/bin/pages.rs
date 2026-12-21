@@ -1,0 +1,99 @@
+use chrono::{Days, NaiveDate, Utc};
+use repopulso::{Edition, Repo, Source, clean, esc, feature_set, repo_ref, useful, total, initial, local_day, rank::{self, Ranked},view,compare,agents,legal};
+use serde_json::{Value,json};
+use std::{fs,path::Path,process::Command};
+const PREFIX:&str="/repopulso";
+const ORIGIN:&str="https://alicelabs-llc.github.io/repopulso";
+fn api(url:&str)->Option<Value>{
+ let mut c=Command::new("curl");
+ c.args(["-fsS","--max-time","15","--retry","1","-H","Accept: application/vnd.github+json","-H","User-Agent: RepoPulso-Pages"]);
+ if let Ok(token)=std::env::var("GH_TOKEN"){if !token.is_empty(){c.arg("-H").arg(format!("Authorization: Bearer {token}"));}}
+ let o=c.arg(url).output().ok()?;
+ if !o.status.success(){return None}
+ serde_json::from_slice(&o.stdout).ok()
+}
+fn extract(v:&Value, day:NaiveDate)->Option<Ranked>{
+ let label=v["full_name"].as_str()?;let url=v["html_url"].as_str()?;
+ let (host,id)=repo_ref(url)?;if host!="GitHub"||!label.eq_ignore_ascii_case(&id)||v["fork"]==true||v["archived"]==true||v["private"]==true{return None}
+ let created=v["created_at"].as_str()?.get(..10)?.to_owned();let stars=v["stargazers_count"].as_u64()?;
+ let description=clean(v["description"].as_str().unwrap_or(""),460);
+ let text=format!("{label} {description} {} {}",v["topics"],v["language"]);
+ let l=text.to_lowercase();
+ if ["malware","phishing","jailbreak","exploit","offensive","weapon"].iter().any(|x|l.contains(x)){return None}
+ let r=Repo{name:label.into(),host,url:url.into(),published:created.clone(),kind:"new".into(),description,license:v["license"]["spdx_id"].as_str().map(|s|clean(s,50)),stars,features:feature_set(&text),evidence:"Public GitHub metadata at build time. No security audit or code execution.".into(),practical:"Review the README and license, then test a small local example if appropriate.".into(),reviewed:false};
+ if !useful(&r){return None}
+ let last_push=v["pushed_at"].as_str().and_then(|s|s.get(..10)).map(str::to_owned);
+ Some(Ranked{repo:r,created,last_push,observed:day.to_string(),change:None,span:None})
+}
+fn scan(days:u64,min:u64,day:NaiveDate)->(Vec<Ranked>,bool){
+ let since=day.checked_sub_days(Days::new(days.saturating_sub(1))).unwrap_or(day);
+ let q=format!("created:{since}..{day} stars:>={min} is:public archived:false fork:false");
+ let q=url::form_urlencoded::byte_serialize(q.as_bytes()).collect::<String>();
+ let v=api(&format!("https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page=50"));
+ let items=v.as_ref().and_then(|v|v["items"].as_array());
+ let out=items.into_iter().flatten().filter_map(|r|extract(r,day)).filter(|r|r.created.as_str()>=since.to_string().as_str()&&r.created.as_str()<=day.to_string().as_str()&&r.repo.stars>=min).take(20).collect();
+ (out,items.is_some())
+}
+fn strip_forms(mut s:String)->String{
+ while let Some(i)=s.find("<form"){let Some(n)=s[i..].find("</form>")else{break};s.replace_range(i..i+n+7,"");}s
+}
+fn rel(s:&str)->String{
+ // Static project-site paths must retain the repository base prefix.
+ s.replace("href=\"/#","href=\"/repopulso/#").replace("href=\"/\"","href=\"/repopulso/\"")
+ .replace("href=\"/style.css","href=\"/repopulso/style.css")
+ .replace("href=\"/feed.xml","href=\"/repopulso/feed.xml")
+ .replace("href=\"/weekly\"","href=\"/repopulso/weekly/\"").replace("href=\"/hall-of-fame\"","href=\"/repopulso/hall-of-fame/\"")
+ .replace("href=\"/compare\"","href=\"/repopulso/compare/\"").replace("href=\"/compare?","href=\"/repopulso/compare/#")
+ .replace("href=\"/agents\"","href=\"/repopulso/agents/\"").replace("href=\"/projects\"","href=\"/repopulso/projects/\"")
+ .replace("href=\"/privacy\"","href=\"/repopulso/privacy/\"").replace("href=\"/terms\"","href=\"/repopulso/terms/\"")
+ .replace("href=\"/api/projects\"","href=\"/repopulso/data/projects.json\"")
+ .replace("<a href=\"/?guardados=1\">Watchlist</a>","")
+ .replace("See this week ↗","See this week ↗").replace(">Hall of Fame</a>",">Hall of Fame</a><a href=\"/repopulso/rising/\">Rising Stars</a>")
+ .replace("Compare with another repository ↗","View example and comparison guide ↗")
+}
+fn save(root:&Path,p:&str,body:&str)->std::io::Result<()>{
+ let f=root.join(p);if let Some(parent)=f.parent(){fs::create_dir_all(parent)?;}fs::write(f,body)
+}
+fn static_shell(title:&str, intro:&str,body:&str)->String{
+ rel(&format!("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{} · RepoPulso</title><link rel=\"stylesheet\" href=\"/style.css\"></head><body>{}<main id=\"content\"><section class=\"ranking-hero\"><p class=\"eyebrow\">REPOPULSO / GITHUB PAGES</p><h1>{}</h1><p>{}</p></section>{}</main>{}</body></html>",esc(title),view::nav(""),esc(title),esc(intro),body,view::footer()))
+}
+fn status(ok:bool)->&'static str{if ok{"GitHub sample checked at build time"}else{"Source unavailable at build time; no zero was inferred"}}
+fn main()->Result<(),Box<dyn std::error::Error>>{
+ let out=std::env::args().nth(1).unwrap_or_else(||"pages-dist".into());let root=Path::new(&out);
+ let now=chrono::DateTime::<Utc>::from(std::time::SystemTime::now());let day=local_day(now.timestamp_millis());let live=std::env::var("REPOPULSO_OFFLINE").is_err();
+ let (daily,dok)=if live{scan(1,0,day)}else{(vec![],false)};
+ let (mut week,wok)=if live{scan(7,1,day)}else{(vec![],false)};
+ let (mut rising,rok)=if live{scan(30,100,day)}else{(vec![],false)};
+ let seed=rank::seed();
+ if !wok{week=seed.weekly.iter().filter(|r|r.created.as_str()>=rank::since_week(day).to_string().as_str()).cloned().collect();}
+ if !rok{let lower=day.checked_sub_days(Days::new(29)).unwrap_or(day).to_string();rising=seed.weekly.iter().filter(|r|r.repo.stars>=100&&r.created>=lower&&r.created<=day.to_string()).cloned().collect();}
+ rank::sorted(&mut rising,"stars");rank::sorted(&mut week,"stars");
+ let mut e=Edition{date:day.to_string(),fetched_at:now.to_rfc3339(),repos:daily.into_iter().map(|r|r.repo).collect(),sources:vec![Source{host:"GitHub".into(),status:status(dok).into(),count:0}],initial:false};
+ if !dok && e.date=="2026-12-21"{e.repos=initial().repos;e.sources[0].status="Using verified edition seed; live source unavailable".into();}
+ e.repos.sort_by_key(|r|std::cmp::Reverse((total(r),r.stars)));
+ e.sources[0].count=e.repos.iter().filter(|r|r.host=="GitHub").count();
+ let h=view::page(&e,&[],Default::default(),None);
+ let h=rel(&strip_forms(h)).replace("Save</button>","").replace("No account connection is required. We compare topics, not code or integration compatibility.","This static edition has a worked example in the <a href=\"/repopulso/compare/\">comparison guide</a>.");
+ save(root,"index.html",&h)?;
+ let wh=rel(&strip_forms(rank::page("weekly",day,&week,"stars",status(wok))));
+ save(root,"weekly/index.html",&wh)?;
+ let hh=rel(&strip_forms(rank::page("hall",day,&seed.hall,"stars","Editorial snapshots; observed dates shown per repository"))).replace("</main>","<div class=\"compare\"><h2>What’s new?</h2><p><a href=\"/repopulso/rising/\">Rising Stars</a> ranks newer repositories by lifetime stars, not age.</p></div></main>");
+ save(root,"hall-of-fame/index.html",&hh)?;
+ let rh=rel(&strip_forms(rank::page("weekly",day,&rising,"stars",status(rok)))).replace("Best of the Week","Rising Stars").replace("A rolling seven-day selection by creation date, with measured star changes only when a historical baseline exists.","Repositories created during the last 30 days with at least 100 lifetime stars. This is not a measure of stars gained this week.");
+ save(root,"rising/index.html",&rh)?;
+ let starts=initial().repos;
+ let cmp=|r:&Repo|compare::Facts{repo:r.clone(),created:None,pushed:None,observed:Some("2026-12-21".into()),source:"Verified public edition snapshot".into()};
+ save(root,"compare/index.html",&rel(&strip_forms(compare::page(&starts[0].url,&starts[1].url,Some(&cmp(&starts[0])),Some(&cmp(&starts[1]))))))?;
+ save(root,"agents/index.html",&static_shell("Data for agents","This GitHub Pages version offers read-only data files, not a hosted MCP endpoint.",&format!("<div class=\"compare\"><a href=\"{PREFIX}/data/edition.json\">Daily edition JSON</a> · <a href=\"{PREFIX}/data/rising.json\">Rising Stars JSON</a> · <a href=\"{PREFIX}/data/projects.json\">Projects JSON</a></div>")))?;
+ save(root,"projects/index.html",&rel(&agents::portfolio()))?;
+ let privacy=strip_forms(legal::privacy()).replace("Cloudflare-hosted infrastructure","GitHub Pages hosting").replace("GitHub, GitLab and Codeberg","GitHub at build time").replace("If you save a repository, RepoPulso sets a first-party cookie called <code>rp_watch</code>. It stores the identifiers of the repositories you saved in that browser, for up to one year from the last watchlist change. It is used to display your list, not for advertising. You can remove individual entries, clear the list below or clear site cookies in your browser.","This static GitHub Pages site does not set an application watchlist cookie.");
+ save(root,"privacy/index.html",&rel(&privacy))?;
+ save(root,"terms/index.html",&rel(&legal::terms().replace("Use the public API and MCP for read-only discovery.","Use public data files for read-only discovery.")))?;
+ save(root,"style.css",include_str!("../style.css"))?;
+ save(root,"feed.xml",&view::rss(&e,ORIGIN))?;
+ save(root,"data/edition.json",&serde_json::to_string_pretty(&e)?)?;
+ save(root,"data/rising.json",&serde_json::to_string_pretty(&json!({"minimum_stars":100,"maximum_age_days":30,"rows":rising,"source_status":status(rok)}))?)?;
+ save(root,"data/projects.json",&agents::projects().to_string())?;
+ save(root,".nojekyll","")?;
+ Ok(())
+}
