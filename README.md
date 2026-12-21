@@ -1,49 +1,72 @@
 # RepoPulso
 
-**Find GitHub projects worth a closer look, not just the ones with the most stars.**
+### See what’s moving on GitHub and what’s worth building with.
 
-RepoPulso is a public discovery desk for GitHub repositories. It brings together fresh activity, under-the-radar tools, and older projects worth revisiting. Each listing shows why it surfaced, the evidence behind it, and what to check next.
+A public GitHub discovery desk for developers, maintainers, and agents. Find new releases, overlooked tools, and older projects worth revisiting. Every listing shows **why it surfaced, what was observed, and what to check next**.
 
-**[Open the dashboard](https://alicelabs-llc.github.io/repopulso/)** · [Connect an agent](https://alicelabs-llc.github.io/repopulso/agents/) · [Subscribe via RSS](https://alicelabs-llc.github.io/repopulso/feed.xml) · [Read the beta release notes](https://github.com/alicelabs-llc/repopulso/releases/tag/v0.3.0-beta.1)
+**[Explore the live app](https://alicelabs-llc.github.io/repopulso/)** · **[Connect an agent](https://alicelabs-llc.github.io/repopulso/agents/)** · [Read the beta release](https://github.com/alicelabs-llc/repopulso/releases/tag/v0.3.0-beta.1) · [Follow by RSS](https://alicelabs-llc.github.io/repopulso/feed.xml)
 
-No GitHub account is needed to browse. The dashboard refreshes approximately hourly; scheduled builds can be delayed.
+[![RepoPulso’s live discovery dashboard with a left navigation menu, signal filters, and the repository explorer](docs/screenshots/discovery.webp)](https://alicelabs-llc.github.io/repopulso/)
 
-## Find your next repo
+*Public beta · No sign-in required to browse · Published on GitHub Pages · Refreshes approximately hourly*
 
-| Start here | What you get |
+| Looking for… | Start here |
 | --- | --- |
-| [Pulse of the hour](https://alicelabs-llc.github.io/repopulso/pulse/) | Recent activity across the current sample. |
-| [Rising Stars](https://alicelabs-llc.github.io/repopulso/rising/) | Recent repositories with traction, without mixing them with longtime favorites. |
-| [Hidden Gems](https://alicelabs-llc.github.io/repopulso/gems/) | Smaller, active projects that can get buried in star-based rankings. |
-| [Revival Candidates](https://alicelabs-llc.github.io/repopulso/revival/) | Older projects to revisit, with a suggested first check. |
-| [Momentum](https://alicelabs-llc.github.io/repopulso/momentum/) | Observed changes in stars and the timestamps behind them. |
-| [Community Feedback](https://alicelabs-llc.github.io/repopulso/community/) | Firsthand reports on what worked and what didn’t, alongside votes separate from GitHub stars. |
+| **What changed recently** | [Pulse of the Hour](https://alicelabs-llc.github.io/repopulso/pulse/) and [Daily Pulse](https://alicelabs-llc.github.io/repopulso/daily/) |
+| **New projects with traction** | [Rising Stars](https://alicelabs-llc.github.io/repopulso/rising/) |
+| **Useful tools before they’re famous** | [Hidden Gems](https://alicelabs-llc.github.io/repopulso/gems/) |
+| **Older code worth revisiting** | [Revival Candidates](https://alicelabs-llc.github.io/repopulso/revival/) |
+| **A wider view** | [Best of the Week](https://alicelabs-llc.github.io/repopulso/weekly/) and [Hall of Fame](https://alicelabs-llc.github.io/repopulso/hall-of-fame/) |
 
-**Try it:** Search for a topic, narrow by signal and reported license, then open a repository’s evidence. Save it on your device or share a [comparison](https://alicelabs-llc.github.io/repopulso/compare/) with someone weighing the same options.
+[![Live Rising Stars view showing recently created repositories, with distinct lifetime star counts and observed changes](docs/screenshots/rising.webp)](https://alicelabs-llc.github.io/repopulso/rising/)
 
-### How to read the signals
+## Go from discovery to a decision
 
-- **Stars are not momentum.** Lifetime totals and measured changes are separate. When there is no suitable baseline, the change is unknown, not zero.
-- **A listing is not an audit.** RepoPulso samples public GitHub metadata; it does not install, run, or review listed code for security. Check the upstream license before reusing code.
-- **Community and sponsorship are separate.** Written reviews are moderated, not verified purchases. [Editorial submissions](https://alicelabs-llc.github.io/repopulso/submit/) are free. Sponsored placements do not affect editorial rankings; the credits feature is a preview with no live checkout.
+1. **Search once.** Combine a keyword with a discovery signal or reported license. A repository can match more than one signal without appearing twice.
+2. **Open the evidence.** See why a repository entered the radar, its last observed activity, and a practical first check. Compare two entries or save a shortlist on your device.
+3. **Check what people actually used.** [Community Feedback](https://alicelabs-llc.github.io/repopulso/community/) separates useful, mixed, and not useful votes from GitHub stars. Written reviews describe both what worked and what needs improvement; moderation does not verify a purchase.
 
-## Use RepoPulso with an agent
+[![Live repository detail showing the signals, snapshot, reported license, and suggested next check](docs/screenshots/evidence.webp)](https://alicelabs-llc.github.io/repopulso/repo/github/openrootdev/toolindex/)
 
-Add this **read-only Streamable HTTP** endpoint to an MCP-compatible client. No API key is needed.
+### Momentum: activity, not popularity
+
+A lifetime star count is not a growth estimate. RepoPulso keeps it separate from changes between measured snapshots. The [Momentum view](https://alicelabs-llc.github.io/repopulso/momentum/) includes the observation window and timestamps when available. **Unknown is not zero:** if there is no usable baseline, no change is inferred.
+
+## Built for agents
+
+[![Live RepoPulso agent setup page with the MCP endpoint and available read-only tools](docs/screenshots/agents.webp)](https://alicelabs-llc.github.io/repopulso/agents/)
+
+Connect this **read-only Streamable HTTP** endpoint in an MCP-compatible client. No API key is needed.
 
 ```text
 https://repopulso-mcp.eddyflores100.workers.dev/mcp
 ```
 
-| MCP tool | Example arguments |
+| Tool | Use it to |
 | --- | --- |
-| `search_repositories` | `{"query":"rust","signal":"gems","limit":5}` |
-| `repository_evidence` | Pass `repository` as an exact `owner/name`. |
-| `compare_repositories` | Pass two different `owner/name` values as `a` and `b`. |
+| `search_repositories` | Find candidates in the current snapshot. Try `{"query":"rust","signal":"gems","limit":5}`. |
+| `repository_evidence` | Inspect source, signal, timestamps, and reported license for an exact `owner/name`. |
+| `compare_repositories` | Compare two snapshot entries by supplying distinct `owner/name` values as `a` and `b`. |
 
-Tools read the current public snapshot. They cannot star repos, execute code, or determine license or integration compatibility.
+**Example task:** “Find up to five small Rust projects worth evaluating. For each, link the original repository, say what it’s useful for, report its license if available, and distinguish measured changes from lifetime stars.”
 
 [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.alicelabs-llc%2Frepopulso) · [Discovery JSON](https://alicelabs-llc.github.io/repopulso/data/discovery.json) · [Observed history JSON](https://alicelabs-llc.github.io/repopulso/data/momentum.json)
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Public GitHub metadata"] --> B["Rust: normalize, score and deduplicate"]
+    B --> C["GitHub Pages: dashboard and evidence"]
+    B --> D["Public JSON snapshots"]
+    D --> E["Read-only MCP tools"]
+    F["Moderated community feedback"] --> C
+```
+
+- **Collection and publishing:** [GitHub Actions](.github/workflows/pages.yml) schedules collection approximately hourly and deploys static output generated by [Rust](src/bin/pages.rs). GitHub may delay a scheduled run.
+- **Browser search:** [Rust compiled to WebAssembly](ui/search.rs) applies search and filtering. Reading the dashboard does not require a GitHub account.
+- **Agent interface:** [Rust MCP server](src/bin/repomcp/main.rs) with hosted HTTP and local stdio entry points. The hosted endpoint identifies when it serves a fallback snapshot.
+- **Community:** [Separate feedback service](deploy/community/README.md). Community votes, editorial signals, and sponsorship are distinct.
 
 ## Run locally
 
@@ -57,7 +80,7 @@ rustc --edition 2024 --crate-type=cdylib --target wasm32-unknown-unknown \
   -C opt-level=s ui/search.rs -o pages-dist/search.wasm
 ```
 
-This generates an offline fixture build in `pages-dist/`. The published site is built by [GitHub Actions](.github/workflows/pages.yml) and served by GitHub Pages. [Community service deployment](deploy/community/README.md) is separate.
+This generates an offline fixture build in `pages-dist/`. The published site is built by [GitHub Actions](.github/workflows/pages.yml) and served by GitHub Pages.
 
 To run the stdio MCP locally against that fixture:
 
@@ -65,13 +88,17 @@ To run the stdio MCP locally against that fixture:
 cargo run --locked --bin repomcp -- pages-dist/data/discovery.json
 ```
 
-## Help improve RepoPulso
+## Submit a repository or promote a launch
 
-- [Report a bug](https://github.com/alicelabs-llc/repopulso/issues) with the page, filters, and steps to reproduce it.
-- [Suggest a repository](https://alicelabs-llc.github.io/repopulso/submit/) and tell us what makes it worth a look.
-- If RepoPulso helped you find something useful, [star the project](https://github.com/alicelabs-llc/repopulso) to help others discover it.
+[**Submit a repo for editorial review**](https://alicelabs-llc.github.io/repopulso/submit/) at no cost. Tell us what it does, who it’s for, and why it’s worth trying now.
 
-The source repository is public; no open-source license is currently declared.
+[**View sponsored placements**](https://alicelabs-llc.github.io/repopulso/sponsored/) or explore the [promotion preview](https://alicelabs-llc.github.io/repopulso/promote/). Sponsored listings are labeled and stay out of editorial rankings. Credit packages are a preview; there is no live checkout.
+
+## Scope and trust
+
+RepoPulso samples public GitHub metadata. It does not index all of GitHub, execute listed code, star repositories, or certify security, license compatibility, or suitability for integration. Verify licenses and compatibility upstream before using a project. This repository is public; no open-source license is currently declared.
+
+[**Star RepoPulso on GitHub**](https://github.com/alicelabs-llc/repopulso) if it helped you find something useful. For bugs and feature requests, [open an issue](https://github.com/alicelabs-llc/repopulso/issues) with the page, filters, and steps to reproduce.
 
 [Privacy](https://alicelabs-llc.github.io/repopulso/privacy/) · [Terms](https://alicelabs-llc.github.io/repopulso/terms/)
 
