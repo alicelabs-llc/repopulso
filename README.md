@@ -39,3 +39,10 @@ Run cargo run --locked --bin pages -- pages-dist to build it locally. The new Ri
 view uses repositories created within 30 Quito calendar dates and at least 100 lifetime stars.
 The Pages version provides a static comparison example, RSS and JSON; it does not rely on
 a hosted application backend, run MCP requests or accept newsletter addresses.
+
+### Discovery desk
+Market Pulse checks recent pushes, Hidden Gems finds active small repositories, and Revival
+Watch surfaces dormant permissively licensed projects that may merit maintenance. The samples
+are bounded and shortlisted repositories are checked individually. Hourly star changes are
+calculated only against a previous observation 20–180 minutes old; no history is guessed.
+Fork and issue counts are context, not assertions of demand or maintainer intent.
