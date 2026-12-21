@@ -16,3 +16,5 @@ Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilaci
 - `/hall-of-fame`: curated established repositories. Release and activity dates are not interchangeable.
 - `/api/rankings?scope=hall`: ranking JSON. Growth is null until comparable daily observations exist.
 - The public interface is in English. Source descriptions may use their original language. The newsletter is not yet collecting subscriptions.
+
+`/compare?a=PUBLIC_REPO_URL&b=PUBLIC_REPO_URL` shows public repository metadata side by side, with unique and shared topics and a license-review gate. It excludes self-comparisons and does not infer compatibility or fetch source code.

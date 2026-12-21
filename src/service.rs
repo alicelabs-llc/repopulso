@@ -197,6 +197,20 @@ async fn comparison(raw:&str,e:&Edition)->Comparison{
  let notice=if base.is_some(){if core{"Topic comparison from public AliceLabs Core metadata. No account was connected."}else{"Topic comparison from public descriptions and tags. No account was connected."}}else{"Public repository metadata could not be verified. The repository may be private, missing, or temporarily unavailable."}.into();
  Comparison{input,base,notice}
 }
+async fn pair_facts(input:&str,e:&Edition)->Option<crate::compare::Facts>{
+ let (host,name)=repo_ref(input)?;
+ let seeds=crate::rank::seed();
+ if let Some(r)=seeds.weekly.into_iter().chain(seeds.hall).find(|r|r.repo.host==host && r.repo.name.eq_ignore_ascii_case(&name)){
+   return Some(r.into());
+ }
+ if let Some(r)=e.repos.iter().find(|r|r.kind=="new"&&r.host==host&&r.name.eq_ignore_ascii_case(&name)).cloned(){
+  return Some(crate::compare::Facts{created:Some(r.published.clone()),pushed:None,observed:Some(e.date.clone()),repo:r,source:"Public edition data".into()});
+ }
+ let c=comparison(input,e).await;
+ let r=c.base?;
+ let created=(r.kind=="reference").then(||r.published.clone());
+ Some(crate::compare::Facts{created,pushed:None,observed:None,repo:r,source:"Public repository metadata; unavailable fields are not inferred".into()})
+}
 fn saved(req:&Request)->Vec<String>{
  req.headers().get("cookie").ok().flatten().and_then(|s|s.split(';').find_map(|p|p.trim().strip_prefix("rp_watch=").map(str::to_owned))).unwrap_or_default().split('|').take(20).filter(|s|valid_watch(s)).map(str::to_owned).collect()
 }
@@ -218,8 +232,16 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
   return Ok(out)
  }
  if req.method()!=Method::Get{return Response::error("Method not allowed",405)}
- if !matches!(p,"/"|"/feed.xml"|"/api/edition"|"/weekly"|"/hall-of-fame"|"/api/rankings"){return Response::error("Not found",404)}
+ if !matches!(p,"/"|"/feed.xml"|"/api/edition"|"/weekly"|"/hall-of-fame"|"/api/rankings"|"/compare"){return Response::error("Not found",404)}
  let pick=|k:&str|u.query_pairs().find(|(a,_)|a==k).map(|(_,v)|v.into_owned()).unwrap_or_default();
+ if p=="/compare"{
+  let x=clean(&pick("a"),270);let y=clean(&pick("b"),270);
+  if x.is_empty()||y.is_empty(){return txt(crate::compare::page(&x,&y,None,None),"text/html; charset=utf-8");}
+  let d=today.to_string();let e=read(&env,&d).await.unwrap_or_else(initial);
+  let (a,b)=join!(pair_facts(&x,&e),pair_facts(&y,&e));
+  return txt(crate::compare::page(&x,&y,a.as_ref(),b.as_ref()),"text/html; charset=utf-8");
+ }
+
  if matches!(p,"/weekly"|"/hall-of-fame"|"/api/rankings"){
   let scope=if p=="/hall-of-fame" || (p=="/api/rankings"&&pick("scope")=="hall"){"hall"}else{"weekly"};
   let sort=pick("sort");let ord=if matches!(sort.as_str(),"age"|"newest"|"momentum"|"score"){sort.as_str()}else{"stars"};
