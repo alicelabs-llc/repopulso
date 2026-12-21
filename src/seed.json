@@ -1,4 +1,78 @@
-{"date":"2026-12-21","fetched_at":"2026-12-21T18:53:00Z","initial":true,"sources":[{"host":"GitHub","status":"Muestra editorial verificada","count":1},{"host":"GitLab","status":"Fecha de creación verificada","count":2},{"host":"Codeberg","status":"Sin hallazgos verificados en la muestra","count":0}],"repos":[
-{"name":"Daniel-Ve/cadenca","host":"GitHub","url":"https://github.com/Daniel-Ve/cadenca","published":"2026-12-21","kind":"new","description":"Espacio de trabajo para agentes y equipos, con tareas, herramientas MCP y aprobación de acciones.","license":"MIT","stars":52,"features":["MCP","Agentes","Gobernanza"],"evidence":"README y declaración MIT visibles; no se ejecutó el código.","practical":"Comparar sus controles de aprobación y registro en el modo local, sin conectar datos privados.","reviewed":true},
-{"name":"mattbusel/throng","host":"GitLab","url":"https://gitlab.com/mattbusel/throng","published":"2026-12-21","kind":"new","description":"Propone revisar cambios de código con varios agentes en Claude Code y Codex.","license":null,"stars":0,"features":["Agentes","QA","MCP"],"evidence":"Ficha y fecha de creación verificadas; licencia y comportamiento aún no verificados.","practical":"Comparar hallazgos sobre un cambio sintético frente a una revisión convencional.","reviewed":false},
-{"name":"DiegoX/ai-agent","host":"GitLab","url":"https://gitlab.com/DiegoX/ai-agent","published":"2026-12-21","kind":"new","description":"Plantilla para pasar casos de QA a pruebas de Playwright e integrarlos con gestores de tareas.","license":null,"stars":0,"features":["Agentes","QA","Automatización"],"evidence":"Ficha y fecha de creación verificadas; licencia y pruebas sin verificar.","practical":"Probar sobre un formulario de ejemplo y sin conectar Jira ni datos privados.","reviewed":false}]}
+{
+  "date": "2026-12-21",
+  "fetched_at": "2026-12-21T18:53:00Z",
+  "initial": true,
+  "sources": [
+    {
+      "host": "GitHub",
+      "status": "Editorial sample verified",
+      "count": 1
+    },
+    {
+      "host": "GitLab",
+      "status": "Creation dates verified",
+      "count": 2
+    },
+    {
+      "host": "Codeberg",
+      "status": "No verified entries in the sample",
+      "count": 0
+    }
+  ],
+  "repos": [
+    {
+      "name": "Daniel-Ve/cadenca",
+      "host": "GitHub",
+      "url": "https://github.com/Daniel-Ve/cadenca",
+      "published": "2026-12-21",
+      "kind": "new",
+      "description": "A workspace for agents and teams, with project tasks, MCP tools, and human approval.",
+      "license": "MIT",
+      "stars": 52,
+      "features": [
+        "MCP",
+        "Agents",
+        "Governance"
+      ],
+      "evidence": "README and MIT declaration verified. Code was not run.",
+      "practical": "Compare which actions require approval and how each decision is recorded. Start with synthetic data.",
+      "reviewed": true
+    },
+    {
+      "name": "mattbusel/throng",
+      "host": "GitLab",
+      "url": "https://gitlab.com/mattbusel/throng",
+      "published": "2026-12-21",
+      "kind": "new",
+      "description": "Proposes multi-agent review of code changes in Claude Code and Codex.",
+      "license": null,
+      "stars": 0,
+      "features": [
+        "Agents",
+        "QA",
+        "MCP"
+      ],
+      "evidence": "Public listing and creation date checked. License and behavior not yet verified.",
+      "practical": "Compare the findings on one synthetic change with a conventional review.",
+      "reviewed": false
+    },
+    {
+      "name": "DiegoX/ai-agent",
+      "host": "GitLab",
+      "url": "https://gitlab.com/DiegoX/ai-agent",
+      "published": "2026-12-21",
+      "kind": "new",
+      "description": "A template for turning QA cases into Playwright tests and connecting them with issue trackers.",
+      "license": null,
+      "stars": 0,
+      "features": [
+        "Agents",
+        "QA",
+        "Automation"
+      ],
+      "evidence": "Public listing and creation date checked. License and tests not yet verified.",
+      "practical": "Try a sample form before connecting Jira, Azure DevOps, or private data.",
+      "reviewed": false
+    }
+  ]
+}

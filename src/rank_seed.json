@@ -1,0 +1,326 @@
+{
+  "weekly": [
+    {
+      "repo": {
+        "name": "erkamyaman/rustify",
+        "host": "GitHub",
+        "url": "https://github.com/erkamyaman/rustify",
+        "published": "2026-12-17",
+        "kind": "new",
+        "description": "Pick a repo. Bring your own AI. Port a function, CLI or HTTP server to Rust on your Mac and check it against the original with Rust Anything.",
+        "license": "MIT",
+        "stars": 206,
+        "features": [
+          "Rust",
+          "Development",
+          "QA"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Compare a small non-security-sensitive function against recorded input and output fixtures.",
+        "reviewed": false
+      },
+      "created": "2026-12-17",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "Bndrwe/bob",
+        "host": "GitHub",
+        "url": "https://github.com/Bndrwe/bob",
+        "published": "2026-12-18",
+        "kind": "new",
+        "description": "3D modeling, lighting and path tracing for AI agents. One 1.11 MB file, no dependencies.",
+        "license": "MIT",
+        "stars": 2777,
+        "features": [
+          "3D",
+          "Agents",
+          "Media"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Render a simple scene with your own assets; compare visual output and resource usage.",
+        "reviewed": false
+      },
+      "created": "2026-12-18",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "ndragun92/gamedev-craft",
+        "host": "GitHub",
+        "url": "https://github.com/ndragun92/gamedev-craft",
+        "published": "2026-12-17",
+        "kind": "new",
+        "description": "Practical game development skills and guidelines for AI coding agents. Lessons from building and shipping real games. Compatible with Claude Code, Codex and other AI agents.",
+        "license": "MIT",
+        "stars": 294,
+        "features": [
+          "3D",
+          "Agents",
+          "QA"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Try a single workflow on a throwaway Godot level before adopting the full toolkit.",
+        "reviewed": false
+      },
+      "created": "2026-12-17",
+      "last_push": "2026-12-19",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "Sudhendra/pretrain-index",
+        "host": "GitHub",
+        "url": "https://github.com/Sudhendra/pretrain-index",
+        "published": "2026-12-19",
+        "kind": "new",
+        "description": "Markdown-first pre-training knowledge base & lite-graph: 354 specs, 1,450 edges, 24 frontier lab fleets, 1,104 live-verified sources, REST/Scalar API & MCP",
+        "license": "NOASSERTION",
+        "stars": 1602,
+        "features": [
+          "Data",
+          "Development",
+          "MCP"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Spot-check citations from one topic against the original papers.",
+        "reviewed": false
+      },
+      "created": "2026-12-19",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "huizhi-ai/AI-IAM",
+        "host": "GitHub",
+        "url": "https://github.com/huizhi-ai/AI-IAM",
+        "published": "2026-12-16",
+        "kind": "new",
+        "description": "Enterprise Identity, RBAC & Gateway Governance for Humans and AI Agents (OIDC/JWT, Token Exchange, sk_live Keys, APISIX & MCP Gateway)",
+        "license": "MIT",
+        "stars": 920,
+        "features": [
+          "Governance",
+          "MCP",
+          "Development"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Read the authorization model and check how scopes and approvals are documented.",
+        "reviewed": false
+      },
+      "created": "2026-12-16",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "Daniel-Ve/cadenca",
+        "host": "GitHub",
+        "url": "https://github.com/Daniel-Ve/cadenca",
+        "published": "2026-12-21",
+        "kind": "new",
+        "description": "Cadenca: project workspace for teams and AI agents (MCP engine, console, built-in Claude assistant)",
+        "license": "MIT",
+        "stars": 52,
+        "features": [
+          "MCP",
+          "Agents",
+          "Governance"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Compare the human-approval workflow with a read-only agent on synthetic tasks.",
+        "reviewed": false
+      },
+      "created": "2026-12-21",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    }
+  ],
+  "hall": [
+    {
+      "repo": {
+        "name": "rust-lang/rust",
+        "host": "GitHub",
+        "url": "https://github.com/rust-lang/rust",
+        "published": "2010-06-16",
+        "kind": "new",
+        "description": "Empowering everyone to build reliable and efficient software.",
+        "license": "Apache-2.0",
+        "stars": 121940,
+        "features": [
+          "Development",
+          "Rust"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Read a compiler release note and verify an example against its stated minimum Rust version.",
+        "reviewed": false
+      },
+      "created": "2010-06-16",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "tokio-rs/axum",
+        "host": "GitHub",
+        "url": "https://github.com/tokio-rs/axum",
+        "published": "2021-05-30",
+        "kind": "new",
+        "description": "HTTP routing and request-handling library for Rust that focuses on ergonomics and modularity",
+        "license": "MIT",
+        "stars": 28305,
+        "features": [
+          "Development",
+          "Rust"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Try one Rust route with typed input and one failing validation case.",
+        "reviewed": false
+      },
+      "created": "2021-05-30",
+      "last_push": "2026-12-17",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "godotengine/godot",
+        "host": "GitHub",
+        "url": "https://github.com/godotengine/godot",
+        "published": "2014-01-04",
+        "kind": "new",
+        "description": "Godot Engine – Multi-platform 2D and 3D game engine",
+        "license": "MIT",
+        "stars": 122626,
+        "features": [
+          "3D",
+          "Development"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Prototype one mechanic in a sample scene and measure sizing on a target device.",
+        "reviewed": false
+      },
+      "created": "2014-01-04",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "modelcontextprotocol/servers",
+        "host": "GitHub",
+        "url": "https://github.com/modelcontextprotocol/servers",
+        "published": "2024-11-19",
+        "kind": "new",
+        "description": "Model Context Protocol Reference Servers",
+        "license": "NOASSERTION",
+        "stars": 93067,
+        "features": [
+          "MCP",
+          "Agents"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Review one reference server in read-only mode with fake data.",
+        "reviewed": false
+      },
+      "created": "2024-11-19",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "huggingface/candle",
+        "host": "GitHub",
+        "url": "https://github.com/huggingface/candle",
+        "published": "2023-06-19",
+        "kind": "new",
+        "description": "Minimalist ML framework for Rust",
+        "license": "Apache-2.0",
+        "stars": 21586,
+        "features": [
+          "Development",
+          "Rust",
+          "Data"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Test one CPU inference example with a model whose license you have checked.",
+        "reviewed": false
+      },
+      "created": "2023-06-19",
+      "last_push": "2026-12-17",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "cloudflare/workers-rs",
+        "host": "GitHub",
+        "url": "https://github.com/cloudflare/workers-rs",
+        "published": "2021-08-10",
+        "kind": "new",
+        "description": "Write Cloudflare Workers in 100% Rust via WebAssembly",
+        "license": "Apache-2.0",
+        "stars": 3840,
+        "features": [
+          "Development",
+          "Rust",
+          "Automation"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Compile a minimal Worker to WebAssembly and compare cold-start size.",
+        "reviewed": false
+      },
+      "created": "2021-08-10",
+      "last_push": "2026-12-21",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    },
+    {
+      "repo": {
+        "name": "BurntSushi/ripgrep",
+        "host": "GitHub",
+        "url": "https://github.com/BurntSushi/ripgrep",
+        "published": "2016-03-11",
+        "kind": "new",
+        "description": "ripgrep recursively searches directories for a regex pattern while respecting your gitignore",
+        "license": "Unlicense",
+        "stars": 71221,
+        "features": [
+          "Rust",
+          "Development"
+        ],
+        "evidence": "Creation date, stars and declared license checked through the public GitHub API; source code was not audited or run.",
+        "practical": "Compare a text search over a local fixture with and without ignored files.",
+        "reviewed": false
+      },
+      "created": "2016-03-11",
+      "last_push": "2026-11-24",
+      "observed": "2026-12-21",
+      "change": null,
+      "span": null
+    }
+  ]
+}

@@ -25,10 +25,10 @@ async fn get(url:&str)->Option<Value>{
 fn prop<'a>(v:&'a Value,k:&str)->&'a str{v[k].as_str().unwrap_or("")}
 fn text_nodes(v:&Value,k:&str)->String{v[k].as_array().map(|a|a.iter().filter_map(Value::as_str).take(30).collect::<Vec<_>>().join(" ")).unwrap_or_default()}
 fn template(f:&[String])->String{match f.first().map(String::as_str){
- Some("MCP"|"Agentes")=>"Lee el README, revisa permisos y prueba una tarea de solo lectura con datos sintéticos.",
- Some("QA")=>"Evalúa un caso pequeño y compara resultados con tu prueba habitual.",
- Some("3D"|"Multimedia")=>"Prueba un recurso propio, revisa la licencia de los modelos y mide tiempo y memoria.",
- _=>"Lee la documentación y valida un caso pequeño antes de usarlo.",
+ Some("MCP"|"Agents")=>"Read the README, review permissions, and try a read-only task with synthetic data.",
+ Some("QA")=>"Try one small case and compare it with your existing test.",
+ Some("3D"|"Media")=>"Try your own asset, check model terms, and measure time and memory.",
+ _=>"Read the documentation and validate a small case before adopting it.",
  }.into()}
 fn map_repo(v:&Value,h:&str,published:&str)->Option<Repo>{
  let (n,link,stars,lic,tags)=match h{
@@ -43,7 +43,7 @@ fn map_repo(v:&Value,h:&str,published:&str)->Option<Repo>{
  let relevance=format!("{n} {desc}").to_lowercase();
  if ["jailbreak","malware","exploit","offsec","bypass","phishing","autonomous pentest","red-team agent"].iter().any(|k|relevance.contains(k)){return None}
  let pr=template(&f);
- Some(Repo{name:n.to_owned(),host:h.into(),url:link.to_owned(),published:published.into(),kind:"new".into(),description:desc,license:lic.map(|s|clean(s,50)),stars:stars.unwrap_or(0),features:f,evidence:"Datos de la API pública del repositorio. El README, dependencias y código no se han auditado ni ejecutado.".into(),practical:pr,reviewed:false})
+ Some(Repo{name:n.to_owned(),host:h.into(),url:link.to_owned(),published:published.into(),kind:"new".into(),description:desc,license:lic.map(|s|clean(s,50)),stars:stars.unwrap_or(0),features:f,evidence:"Public repository metadata. README, dependencies, and source code have not been audited or run.".into(),practical:pr,reviewed:false})
 }
 async fn gh(d:NaiveDate)->(Vec<Repo>,Source){
  let q=url::form_urlencoded::byte_serialize(format!("created:>={} created:<{} is:public fork:false archived:false stars:>0",cutoff(d),cutoff(d.checked_add_days(Days::new(1)).unwrap_or(d))).as_bytes()).collect::<String>();
@@ -51,7 +51,7 @@ async fn gh(d:NaiveDate)->(Vec<Repo>,Source){
  let data=get(&u).await; let ok=data.as_ref().and_then(|v|v["items"].as_array()).is_some();
  let rows=data.and_then(|v|v["items"].as_array().cloned()).unwrap_or_default().iter()
  .filter(|v|in_day(prop(v,"created_at"),d)).filter_map(|v|map_repo(v,"GitHub",&d.to_string())).filter(useful).take(15).collect::<Vec<_>>();
- let status=if ok{"Muestra consultada"}else{"Fuente no disponible"};let count=rows.len();(rows,Source{host:"GitHub".into(),status:status.into(),count})
+ let status=if ok{"Sample checked"}else{"Source unavailable"};let count=rows.len();(rows,Source{host:"GitHub".into(),status:status.into(),count})
 }
 async fn gl(d:NaiveDate)->(Vec<Repo>,Source){
  let base="https://gitlab.com/api/v4/projects?visibility=public&archived=false&order_by=created_at&sort=desc&per_page=18&simple=true";
@@ -60,21 +60,92 @@ async fn gl(d:NaiveDate)->(Vec<Repo>,Source){
  let ok=sets.iter().any(|v|v.as_ref().and_then(Value::as_array).is_some());
  let mut rows=sets.into_iter().flatten().flat_map(|v|v.as_array().cloned().unwrap_or_default()).filter(|v|in_day(prop(v,"created_at"),d)).filter_map(|v|map_repo(&v,"GitLab",&d.to_string())).filter(useful).collect::<Vec<_>>();
  dedup(&mut rows);rows.truncate(12);
- let count=rows.len();(rows,Source{host:"GitLab".into(),status:if ok{"Muestra consultada"}else{"Fuente no disponible"}.into(),count})
+ let count=rows.len();(rows,Source{host:"GitLab".into(),status:if ok{"Sample checked"}else{"Source unavailable"}.into(),count})
 }
 async fn cb(d:NaiveDate)->(Vec<Repo>,Source){
  let data=get("https://codeberg.org/api/v1/repos/search?sort=created&order=desc&limit=40&exclusive=true").await;let ok=data.as_ref().and_then(|v|v["data"].as_array()).is_some();
  let rows=data.and_then(|v|v["data"].as_array().cloned()).unwrap_or_default().iter().filter(|v|in_day(prop(v,"created_at"),d)).filter_map(|v|map_repo(v,"Codeberg",&d.to_string())).filter(useful).take(12).collect::<Vec<_>>();
- let count=rows.len();(rows,Source{host:"Codeberg".into(),status:if ok{"Muestra consultada"}else{"Fuente no disponible"}.into(),count})
+ let count=rows.len();(rows,Source{host:"Codeberg".into(),status:if ok{"Sample checked"}else{"Source unavailable"}.into(),count})
 }
 async fn release(repo:&str,d:NaiveDate)->Vec<Repo>{
  let Some(v)=get(&format!("https://api.github.com/repos/{repo}/releases?per_page=4")).await else{return vec![]};
  v.as_array().into_iter().flatten().filter(|x|in_day(prop(x,"published_at"),d)&&x["draft"].as_bool()!=Some(true)).filter_map(|x|{
  let link=prop(x,"html_url"); let base=format!("https://github.com/{repo}");
  if !link.starts_with(&format!("{base}/releases/tag/")) {return None;}
- Some(Repo{name:format!("{repo} · {}",clean(prop(x,"tag_name"),70)),host:"GitHub".into(),url:base,published:d.to_string(),kind:"release".into(),description:format!("Nueva versión {} publicada en un proyecto seguido por la edición.",clean(prop(x,"tag_name"),70)),license:None,stars:0,features:feature_set(prop(x,"body")),evidence:"Fecha y etiqueta verificadas en la API de releases; no se evaluaron los cambios.".into(),practical:"Abrir Releases en el repositorio y comprobar cambios incompatibles antes de actualizar.".into(),reviewed:false})}).collect()
+ Some(Repo{name:format!("{repo} · {}",clean(prop(x,"tag_name"),70)),host:"GitHub".into(),url:base,published:d.to_string(),kind:"release".into(),description:format!("Version {} shipped in a project followed by this edition.",clean(prop(x,"tag_name"),70)),license:None,stars:0,features:feature_set(prop(x,"body")),evidence:"Date and tag confirmed through the releases API; changes have not been reviewed.".into(),practical:"Open Releases and check for breaking changes before updating.".into(),reviewed:false})}).collect()
 }
 #[derive(Deserialize)] struct Row{body:String}
+#[derive(Clone,Serialize,Deserialize)]
+struct RankBoard{rows:Vec<crate::rank::Ranked>,status:String}
+#[derive(Deserialize)] struct StarsRow { day:String, stars:String }
+fn ranked(v:&Value,observed:NaiveDate)->Option<crate::rank::Ranked>{
+ let created=DateTime::parse_from_rfc3339(prop(v,"created_at")).ok().map(|d|local_day(d.timestamp_millis()).to_string())?;
+ let repo=map_repo(v,"GitHub",&created)?;
+ let last_push=DateTime::parse_from_rfc3339(prop(v,"pushed_at")).ok().map(|x|local_day(x.timestamp_millis()).to_string());
+ Some(crate::rank::Ranked{repo,created,last_push,observed:observed.to_string(),change:None,span:None})
+}
+async fn week_query(d:NaiveDate, topic:&str)->Option<Vec<crate::rank::Ranked>>{
+ let a=crate::rank::since_week(d);let b=d.checked_add_days(Days::new(1)).unwrap_or(d);
+ let q=format!("created:>={} created:<{} is:public fork:false archived:false topic:{topic}",cutoff(a),cutoff(b));
+ let query=url::form_urlencoded::byte_serialize(q.as_bytes()).collect::<String>();
+ let v=get(&format!("https://api.github.com/search/repositories?q={query}&sort=stars&order=desc&per_page=14")).await?;
+ Some(v["items"].as_array()?.iter().filter_map(|v|ranked(v,d)).filter(|r|useful(&r.repo)).collect())
+}
+async fn watched_history(env:&Env,d:NaiveDate)->Vec<crate::rank::Ranked>{
+ let Some(db)=env.d1("DB").ok() else{return vec![]};
+ let a=crate::rank::since_week(d).to_string();let b=d.to_string();
+ let Ok(s)=db.prepare("SELECT body FROM editions WHERE day BETWEEN ?1 AND ?2 ORDER BY day DESC LIMIT 7").bind(&[a.into(),b.into()]) else{return vec![]};
+ let Ok(rows)=s.all().await else{return vec![]};
+ rows.results::<Row>().unwrap_or_default().into_iter().filter_map(|r|serde_json::from_str::<Edition>(&r.body).ok()).flat_map(|e|{
+  let obs=DateTime::parse_from_rfc3339(&e.fetched_at).ok().map(|t|local_day(t.timestamp_millis()).to_string()).unwrap_or(e.date);
+  e.repos.into_iter().filter(|r|r.kind=="new" && useful(r)).take(24).map(move |r|crate::rank::Ranked{created:r.published.clone(),repo:r,last_push:None,observed:obs.clone(),change:None,span:None})
+ }).collect()
+}
+async fn ranking(env:&Env,scope:&str,d:NaiveDate)->RankBoard{
+ let version_key=if scope=="hall"{"hall-v1"}else{"weekly-v1"};
+ if let Some(db)=env.d1("DB").ok(){
+  if let Ok(q)=db.prepare("SELECT body FROM rank_cache WHERE scope=?1 AND updated_at>?2").bind(&[version_key.into(),format_date_back(3).into()]){
+   if let Ok(Some(row))=q.first::<Row>(None).await {if let Ok(x)=serde_json::from_str::<RankBoard>(&row.body){return x}}
+  }
+ }
+ let baseline=crate::rank::seed();
+ let (mut rows,status)=if scope=="hall"{
+  let jobs=baseline.hall.into_iter().map(|old|async move{
+   let mut out=old.clone();
+   if let Some(r)=get(&format!("https://api.github.com/repos/{}",old.repo.name)).await.and_then(|v|ranked(&v,d)){
+    out.repo.stars=r.repo.stars;out.repo.license=r.repo.license;out.last_push=r.last_push;out.observed=r.observed;
+   }
+   out
+  });
+  (futures::future::join_all(jobs).await,"Editorial shortlist · GitHub source snapshots; observation dates shown per repository".to_owned())
+ }else{
+  let (a,b,c,h)=join!(week_query(d,"rust"),week_query(d,"mcp"),week_query(d,"ai-agents"),watched_history(env,d));
+  let available=[a.is_some(),b.is_some(),c.is_some()].iter().filter(|n|**n).count();
+  let mut rows=baseline.weekly;
+  rows.extend(a.into_iter().flatten());rows.extend(b.into_iter().flatten());rows.extend(c.into_iter().flatten());rows.extend(h);
+  let lower=crate::rank::since_week(d).to_string();let upper=d.to_string();rows.retain(|r|r.created>=lower&&r.created<=upper);
+  let status=format!("GitHub topic queries: {available}/3 available · includes checked snapshots and eligible entries from the edition archive");
+  (rows,status)
+ };
+ rows.sort_by(|a,b|b.repo.stars.cmp(&a.repo.stars).then_with(||b.observed.cmp(&a.observed)));
+ let mut seen=BTreeSet::new();rows.retain(|r|seen.insert(format!("{}:{}",r.repo.host,r.repo.name.to_ascii_lowercase())));rows.truncate(30);
+ if let Some(db)=env.d1("DB").ok(){
+  let mut stmts=Vec::new();
+  for r in &rows{let key=format!("{}:{}",r.repo.host,r.repo.name.to_ascii_lowercase());if let Ok(s)=db.prepare("INSERT INTO star_snapshots(repo_key,day,stars) VALUES(?1,?2,?3) ON CONFLICT(repo_key,day) DO UPDATE SET stars=excluded.stars").bind(&[key.into(),r.observed.clone().into(),(r.repo.stars as f64).into()]){stmts.push(s)}}
+  if !stmts.is_empty(){let _=db.batch(stmts).await;}
+  let from=crate::rank::since_week(d).to_string();
+  let lookups=rows.iter_mut().map(|r|{let f=from.clone();let key=format!("{}:{}",r.repo.host,r.repo.name.to_ascii_lowercase());let db=&db;async move{
+   let s=db.prepare("SELECT day, CAST(stars AS TEXT) AS stars FROM star_snapshots WHERE repo_key=?1 AND day>=?2 AND day<?3 ORDER BY day LIMIT 1").bind(&[key.into(),f.into(),r.observed.clone().into()]);
+   if let Ok(s)=s { if let Ok(Some(b))=s.first::<StarsRow>(None).await{if let (Ok(first),Ok(last),Ok(stars))=(NaiveDate::parse_from_str(&b.day,"%Y-%m-%d"),NaiveDate::parse_from_str(&r.observed,"%Y-%m-%d"),b.stars.parse::<u64>()){if let Some((gain,len))=crate::rank::change(r.repo.stars,stars,(last-first).num_days()){r.change=Some(gain);r.span=Some(len);}}}}
+  }});
+  futures::future::join_all(lookups).await;
+ }
+ let board=RankBoard{rows,status};
+ if let (Ok(db),Ok(body))=(env.d1("DB"),serde_json::to_string(&board)){if let Ok(s)=db.prepare("INSERT INTO rank_cache(scope,body,updated_at) VALUES(?1,?2,?3) ON CONFLICT(scope) DO UPDATE SET body=excluded.body,updated_at=excluded.updated_at").bind(&[version_key.into(),body.into(),iso().into()]){let _=s.run().await;}}
+ board
+}
+fn format_date_back(h:i64)->String{DateTime::<Utc>::from_timestamp_millis(clock()-h*3_600_000).unwrap_or_default().to_rfc3339()}
+
 #[derive(Deserialize)] struct DayRow{day:String}
 async fn read(env:&Env,d:&str)->Option<Edition>{
  let row=env.d1("DB").ok()?.prepare("SELECT body FROM editions WHERE day=?1").bind(&[d.into()]).ok()?.first::<Row>(None).await.ok()??;serde_json::from_str(&row.body).ok()
@@ -88,7 +159,7 @@ async fn edition(env:&Env,d:NaiveDate,today:NaiveDate)->Edition{
  let key=d.to_string(); let cached=read(env,&key).await.map(|mut e|{
  let n=e.repos.len();let seed_names=if key=="2026-12-21"{initial().repos.into_iter().map(|r|r.name).collect::<Vec<_>>()}else{vec![]};
  e.repos.retain(|r|useful(r)||seed_names.iter().any(|n|n==&r.name));
- if e.repos.len()<n {e.fetched_at.clear();}
+ if e.repos.len()<n || e.sources.iter().any(|s|s.status=="Muestra consultada"||s.status=="Fuente no disponible") {e.fetched_at.clear();}
  e
  });
  let previous=today.checked_sub_days(Days::new(1)).unwrap_or(today);
@@ -107,10 +178,10 @@ async fn edition(env:&Env,d:NaiveDate,today:NaiveDate)->Edition{
 }
 async fn comparison(raw:&str,e:&Edition)->Comparison{
  let input=clean(raw,270);
- let Some((f,n))=repo_ref(&input)else{return Comparison{input,base:None,notice:"Usa un enlace HTTPS directo a un repositorio público, sin parámetros ni credenciales.".into()}};
+ let Some((f,n))=repo_ref(&input)else{return Comparison{input,base:None,notice:"Use a direct HTTPS URL to a public repository, without parameters or credentials.".into()}};
  let found=e.repos.iter().find(|r|r.host==f&&r.name.eq_ignore_ascii_case(&n)).cloned()
  .or_else(||initial().repos.into_iter().find(|r|r.host==f&&r.name.eq_ignore_ascii_case(&n)));
- if let Some(base)=found{return Comparison{input,base:Some(base),notice:"Comparación temática con datos públicos ya guardados en el radar. No se conectó ninguna cuenta.".into()};}
+ if let Some(base)=found{return Comparison{input,base:Some(base),notice:"Topic comparison using previously verified public metadata. No account was connected.".into()};}
  let api=match f.as_str(){"GitHub"=>format!("https://api.github.com/repos/{n}"),"GitLab"=>format!("https://gitlab.com/api/v4/projects/{}",url::form_urlencoded::byte_serialize(n.as_bytes()).collect::<String>()),_=>format!("https://codeberg.org/api/v1/repos/{n}")};
  let mut base=get(&api).await.and_then(|v|map_repo(&v,&f,&e.date)).filter(|r|r.name.eq_ignore_ascii_case(&n));
  if base.is_none()&&f=="GitHub" {
@@ -121,9 +192,9 @@ async fn comparison(raw:&str,e:&Edition)->Comparison{
  }
  let core= f=="GitHub" && n.eq_ignore_ascii_case("eddyflores100-lang/alicelabs-core");
  if base.is_none()&&core{
-  base=Some(Repo{name:"eddyflores100-lang/alicelabs-core".into(),host:"GitHub".into(),url:"https://github.com/eddyflores100-lang/alicelabs-core".into(),published:"2026-11-12".into(),kind:"reference".into(),description:"IDE de IA multiproyecto para web y Android con revisión de cambios y aprobación de herramientas.".into(),license:Some("MIT".into()),stars:0,features:vec!["Agentes".into(),"Desarrollo".into(),"Gobernanza".into()],evidence:"Metadatos y licencia verificados el 21 de diciembre de 2026; referencia conservada cuando no responde la API.".into(),practical:String::new(),reviewed:true});
+  base=Some(Repo{name:"eddyflores100-lang/alicelabs-core".into(),host:"GitHub".into(),url:"https://github.com/eddyflores100-lang/alicelabs-core".into(),published:"2026-11-12".into(),kind:"reference".into(),description:"Multi-project AI IDE for web and Android, with change review and tool approvals.".into(),license:Some("MIT".into()),stars:0,features:vec!["Agents".into(),"Development".into(),"Governance".into()],evidence:"Metadata and license verified on December 21, 2026; retained as a fallback when the API is unavailable.".into(),practical:String::new(),reviewed:true});
  }
- let notice=if base.is_some(){if core{"Comparación temática a partir de los metadatos públicos de AliceLabs Core. No se conectó ninguna cuenta."}else{"Comparación temática basada en las descripciones y etiquetas públicas. No se conectó ninguna cuenta."}}else{"No pude comprobar los datos públicos de ese repo. Puede ser privado, no existir o estar temporalmente limitado."}.into();
+ let notice=if base.is_some(){if core{"Topic comparison from public AliceLabs Core metadata. No account was connected."}else{"Topic comparison from public descriptions and tags. No account was connected."}}else{"Public repository metadata could not be verified. The repository may be private, missing, or temporarily unavailable."}.into();
  Comparison{input,base,notice}
 }
 fn saved(req:&Request)->Vec<String>{
@@ -137,8 +208,8 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
  if p=="/healthz"{return txt("{\"ok\":true,\"runtime\":\"rust\"}".into(),"application/json")}
  if p=="/robots.txt"{return txt("User-agent: *\nDisallow: /seguimiento\n".into(),"text/plain")}
  if p=="/seguimiento"&&req.method()==Method::Post{
-  let origin=req.headers().get("origin")?.unwrap_or_default(); if origin!=u.origin().ascii_serialization(){return Response::error("Origen no permitido",403)}
-  let mut w=saved(&req);let form=req.form_data().await?;let rid=match form.get("id"){Some(FormEntry::Field(s)) if valid_watch(&s)=>s,_=>return Response::error("Identificador no válido",400)};
+  let origin=req.headers().get("origin")?.unwrap_or_default(); if origin!=u.origin().ascii_serialization(){return Response::error("Origin not allowed",403)}
+  let mut w=saved(&req);let form=req.form_data().await?;let rid=match form.get("id"){Some(FormEntry::Field(s)) if valid_watch(&s)=>s,_=>return Response::error("Invalid identifier",400)};
   if let Some(idx)=w.iter().position(|x|x==&rid){w.remove(idx);}else{w.truncate(19);w.push(rid);}
   let d=match form.get("dia"){Some(FormEntry::Field(s))=>NaiveDate::parse_from_str(&s,"%Y-%m-%d").unwrap_or(today),_=>today};
   let mut out=Response::empty()?.with_status(303);
@@ -146,9 +217,17 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
   out.headers_mut().set("set-cookie",&format!("rp_watch={}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax",w.join("|")))?;
   return Ok(out)
  }
- if req.method()!=Method::Get{return Response::error("Método no permitido",405)}
- if !matches!(p,"/"|"/feed.xml"|"/api/edition"){return Response::error("No encontrado",404)}
+ if req.method()!=Method::Get{return Response::error("Method not allowed",405)}
+ if !matches!(p,"/"|"/feed.xml"|"/api/edition"|"/weekly"|"/hall-of-fame"|"/api/rankings"){return Response::error("Not found",404)}
  let pick=|k:&str|u.query_pairs().find(|(a,_)|a==k).map(|(_,v)|v.into_owned()).unwrap_or_default();
+ if matches!(p,"/weekly"|"/hall-of-fame"|"/api/rankings"){
+  let scope=if p=="/hall-of-fame" || (p=="/api/rankings"&&pick("scope")=="hall"){"hall"}else{"weekly"};
+  let sort=pick("sort");let ord=if matches!(sort.as_str(),"age"|"newest"|"momentum"|"score"){sort.as_str()}else{"stars"};
+  let mut b=ranking(&env,scope,today).await;crate::rank::sorted(&mut b.rows,ord);
+  if p=="/api/rankings"{return txt(serde_json::to_string(&b).unwrap_or_default(),"application/json; charset=utf-8")}
+  return txt(crate::rank::page(scope,today,&b.rows,ord,&b.status),"text/html; charset=utf-8");
+ }
+
  let d=NaiveDate::parse_from_str(&pick("dia"),"%Y-%m-%d").ok().filter(|d|*d<=today).unwrap_or(today);
  let raw=pick("repo");
  let (e,h)=join!(edition(&env,d,today),history(&env));
@@ -160,5 +239,5 @@ async fn fetch(mut req:Request,env:Env,_ctx:Context)->Result<Response>{
 }
 #[event(scheduled)]
 async fn scheduled(_event:ScheduledEvent, env:Env,_ctx:ScheduleContext){
- let d=local_day(clock());let prior=d.checked_sub_days(Days::new(1)).unwrap_or(d);let _=join!(edition(&env,d,d),edition(&env,prior,d));
+ let d=local_day(clock());let prior=d.checked_sub_days(Days::new(1)).unwrap_or(d);let _=join!(edition(&env,d,d),edition(&env,prior,d),ranking(&env,"weekly",d),ranking(&env,"hall",d));
 }

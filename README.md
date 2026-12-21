@@ -10,3 +10,9 @@ Radar público en español. Toda la lógica del producto es Rust; HTML y CSS no 
 - No ejecuta código externo. Un puntaje alto no es aprobación de seguridad, legal o de integración.
 
 Pruebas: `cargo test` y `cargo check --target wasm32-unknown-unknown`. Compilación: `worker-build --release --no-opt`. Configurar D1 y aplicar `drizzle/0000_editions.sql` con el proveedor de despliegue. En entornos sin Cron nativo, una tarea diaria puede solicitar la edición cerrada mediante /api/edition?dia=... para actualizarla.
+
+### Ranking views
+- `/weekly`: rolling seven-day discovery shortlist, sortable by lifetime stars, observed gains, creation date, age, or discovery score.
+- `/hall-of-fame`: curated established repositories. Release and activity dates are not interchangeable.
+- `/api/rankings?scope=hall`: ranking JSON. Growth is null until comparable daily observations exist.
+- The public interface is in English. Source descriptions may use their original language. The newsletter is not yet collecting subscriptions.

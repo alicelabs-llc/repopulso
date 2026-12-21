@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use url::Url;
 #[cfg(target_arch = "wasm32")] mod service;
 pub mod view;
+pub mod rank;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Repo { pub name:String, pub host:String, pub url:String, pub published:String, pub kind:String, pub description:String, pub license:Option<String>, pub stars:u64, pub features:Vec<String>, pub evidence:String, pub practical:String, pub reviewed:bool }
@@ -18,15 +19,15 @@ pub fn cutoff(d:NaiveDate)->String { format!("{d}T05:00:00Z") }
 pub fn in_day(s:&str,d:NaiveDate)->bool { DateTime::parse_from_rfc3339(s).map(|t|local_day(t.timestamp_millis())==d).unwrap_or(false) }
 pub fn feature_set(text:&str)->Vec<String>{
  let t=text.to_lowercase();
- [("MCP", &["mcp","model context protocol"][..]),("Agentes",&["agent","agente","orchestrat"]),("Automatización",&["automati","workflow","webhook","n8n"]),("QA",&["test","qa ","playwright","code review"]),("Datos",&["data","analytics","datos","pdf","ocr"]),("Desarrollo",&["developer","coding","framework","library","sdk","rust"]),("3D",&["3d","blender","godot","roblox"]),("Multimedia",&["video","audio","image","comfyui"]),("Comercio",&["shopify","commerce","storefront"]),("Accesibilidad",&["accessib","wcag","a11y"]),("Gobernanza",&["approval","audit","policy","permissions"])]
+ [("MCP", &["mcp","model context protocol"][..]),("Agents",&["agent","agente","orchestrat"]),("Automation",&["automati","workflow","webhook","n8n"]),("QA",&["test","qa ","playwright","code review"]),("Data",&["data","analytics","datos","pdf","ocr"]),("Development",&["developer","coding","framework","library","sdk","rust"]),("3D",&["3d","blender","godot","roblox"]),("Media",&["video","audio","image","comfyui"]),("Commerce",&["shopify","commerce","storefront"]),("Accessibility",&["accessib","wcag","a11y"]),("Governance",&["approval","audit","policy","permissions"])]
  .iter().filter(|(_,keys)|keys.iter().any(|k|t.contains(k))).map(|(label,_)|label.to_string()).collect()
 }
 pub fn license(l:Option<&str>)->(&'static str,&'static str,&'static str){
  let id=l.unwrap_or("").trim().to_uppercase();
- if matches!(id.as_str(), ""|"NOASSERTION"|"OTHER"|"NONE"|"UNLICENSED") { return ("unknown","Licencia no verificada","No asumir permiso de reutilización. Verifica LICENSE y, si no hay licencia aplicable, no copies ni fusiones sin permiso."); }
- if matches!(id.as_str(),"MIT"|"APACHE-2.0"|"BSD-2-CLAUSE"|"BSD-3-CLAUSE"|"ISC"|"ZLIB"){return("permissive","Permisiva declarada","Revisa atribución, avisos y condiciones de dependencias, modelos y activos. No equivale a compatibilidad comprobada.");}
- if ["GPL-","AGPL-","LGPL-","MPL-","EUPL-"].iter().any(|p|id.starts_with(p)){return("copyleft","Obligaciones por revisar","Comprueba si la distribución o el uso en red activan obligaciones y cómo afectan tu combinación de código. No es un dictamen legal.");}
- ("review","Licencia por revisar","Comprueba el texto completo, la versión y la compatibilidad con el repositorio de destino.")
+ if matches!(id.as_str(), ""|"NOASSERTION"|"OTHER"|"NONE"|"UNLICENSED") { return ("unknown","License not verified","Do not assume permission to reuse. Check LICENSE. If no license applies, get permission before copying or merging."); }
+ if matches!(id.as_str(),"MIT"|"APACHE-2.0"|"BSD-2-CLAUSE"|"BSD-3-CLAUSE"|"ISC"|"ZLIB"){return("permissive","Permissive license reported","Check attribution, notices, dependencies, models, and assets. Compatibility has not been verified.");}
+ if ["GPL-","AGPL-","LGPL-","MPL-","EUPL-"].iter().any(|p|id.starts_with(p)){return("copyleft","License obligations to review","Check whether distribution or network use triggers obligations and how they apply to your combination. This is not legal advice.");}
+ ("review","License needs review","Check the full license text, version, and compatibility with the target repository.")
 }
 pub fn score(r:&Repo)->[u8;4]{
  [1 + u8::from(!r.description.is_empty()) + u8::from(r.reviewed), if r.stars>=20{2}else if r.stars>0 {1}else{0},r.features.len().min(3) as u8, match license(r.license.as_deref()).0{"permissive"=>2,"unknown"=>0,_=>1}]
@@ -61,5 +62,5 @@ pub fn initial()->Edition { serde_json::from_str(include_str!("seed.json")).expe
 #[test]fn validate(){assert!(repo_ref("https://github.com/alicelabs-llc/marketnow").is_some());assert!(repo_ref("https://github.com.evil.test/a/b").is_none());assert!(repo_ref("https://user@github.com/a/b").is_none());assert!(repo_ref("https://github.com/a/b/issues").is_none());assert!(repo_ref("https://github.com/a%2Fb/c").is_none());}
 #[test]fn date(){let d=NaiveDate::from_ymd_opt(2026,12,21).unwrap();assert!(in_day("2026-12-21T05:00:00Z",d));assert!(!in_day("2026-12-21T04:59:59Z",d));assert_eq!(cutoff(d),"2026-12-21T05:00:00Z");}
 #[test]fn similarity(){let mut a=initial().repos;let b=a.pop().unwrap();assert!(match_score(&a[0],&b).0.unwrap()<100); let mut empty=b.clone();empty.features.clear();assert_eq!(match_score(&empty,&empty).0,None);}
-#[test]fn reasonable_html(){let q=esc("<script>&\"'");assert!(!q.contains('<'));let h=view::page(&initial(),&[],Default::default(),None);assert!(h.contains("¿Qué tiene en común"));assert!(h.contains("/feed.xml"));}
+#[test]fn reasonable_html(){let q=esc("<script>&\"'");assert!(!q.contains('<'));let h=view::page(&initial(),&[],Default::default(),None);assert!(h.contains("How does it compare"));assert!(h.contains("/feed.xml"));}
 }
